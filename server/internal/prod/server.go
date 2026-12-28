@@ -90,6 +90,10 @@ func New(opt Options) (*Server, error) {
 	}
 	s := &Server{opt: opt, apps: map[string]App{}, byID: map[string]App{},
 		login: NewLimiter(0.5, 5), client: NewLimiter(20, 40), callback: NewLimiter(200, 400), anon: NewLimiter(5, 20)}
+	if opt.CallbackMode == CallbackCloud {
+		// 抖音云内网回调单服务上限 500 QPS。
+		s.callback = NewLimiter(500, 1000)
+	}
 	var cfgs []douyin.AppConfig
 	for _, a := range opt.Apps {
 		if !p.ID.MatchString(a.Alias) || a.Game == "" || a.Engine == nil {

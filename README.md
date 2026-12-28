@@ -99,5 +99,6 @@ go test ./...
 - server/internal/douyin/credential 与 server/internal/douyin/openapi 封装官方 Go SDK 和调用凭据，支持平台托管与自管两种模式，配置见 docs/DOUYIN_CREDENTIALS.md。默认关闭，本地 demo 不加载。
 - server/internal/fulfillment 提供礼物事务发件箱、逐事件投递和双阶段履约，见 docs/FULFILLMENT.md。迁移脚本在 server/migrations，可用 npm run db:update 执行，本地启动命令也会自动更新。
 - admin-web 与 server/cmd/admin 是独立的运营后台，启动和权限说明见 docs/ADMIN.md。
-- 此版仅本地回环地址。未实现生产入口装配、云端负载治理、安装包签名。请勿通过公网代理直接暴露本地模拟接口。真实平台工作见 docs/DOUYIN.md 与提示词后续阶段。
+- server/cmd/prod 与 client-prod 是独立的生产构建，容器、客户端打包和抖音云约束见 docs/PRODUCTION.md。容量测量见 docs/CAPACITY.md，上线状态见 docs/LAUNCH_CHECKLIST.md。尚未部署或提审。
+- 本地模拟服务仅监听回环地址。请勿通过公网代理直接暴露本地模拟接口。
 

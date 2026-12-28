@@ -1,9 +1,10 @@
 const { app, BrowserWindow, Menu, ipcMain, protocol, net } = require('electron')
+const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const config = require('./config.json')
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'livegame', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'livegame', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
 const root = path.join(__dirname, 'web')
 const launch = process.argv.find((a) => a.startsWith('-token='))?.slice(7) || ''
@@ -58,10 +59,24 @@ ipcMain.handle('api', async (_e, name, arg) => {
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)
-  protocol.handle('livegame', (req) => {
+  protocol.handle('livegame', async (req) => {
     const rel = decodeURIComponent(new URL(req.url).pathname)
     const file = path.normalize(path.join(root, rel === '/' ? 'index.html' : rel))
     if (!file.startsWith(root + path.sep)) return new Response('', { status: 403 })
+    if (file.endsWith('.mp3')) {
+      // 媒体元素需要支持分段读取。
+      const data = await fs.promises.readFile(file)
+      const headers = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes' }
+      const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '')
+      if (!m) return new Response(data, { headers: { ...headers, 'Content-Length': String(data.length) } })
+      const start = Number(m[1])
+      const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1
+      if (start > end) return new Response('', { status: 416 })
+      return new Response(data.subarray(start, end + 1), {
+        status: 206,
+        headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Content-Length': String(end - start + 1) },
+      })
+    }
     return net.fetch(pathToFileURL(file).toString())
   })
   const win = new BrowserWindow({
@@ -71,7 +86,7 @@ app.whenReady().then(async () => {
     minWidth: 780,
     minHeight: 660,
     backgroundColor: '#0b101a',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, devTools: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, devTools: false, backgroundThrottling: false },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())

@@ -216,7 +216,7 @@ body 是对应类型对象数组的 JSON。FAQ 3.2：payload 即 HTTP body，不
 
 `server/internal/fulfillment` 提供事务发件箱、官方事件入账、逐事件投递和双阶段履约上报，见 [FULFILLMENT.md](FULFILLMENT.md)。
 
-尚未做：失败回查、生产入口装配、生产公网回调与独立鉴权。
+`server/cmd/prod` 装配了生产入口、会话认证和回调鉴权，见 [PRODUCTION.md](PRODUCTION.md)。尚未做失败回查，也未对真实平台联调。
 
 ## 需补充的材料
 

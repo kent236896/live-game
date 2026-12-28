@@ -1,6 +1,6 @@
 # 版本化迁移
 
-升级脚本由 `npm run db:update` 按版本顺序执行，已记录在 `lg_schema_migrations` 中的版本会跳过。回滚脚本只供人工执行。
+升级脚本由 `npm run db:update` 按版本顺序执行，已记录在 `lg_schema_migrations` 中的版本会跳过。回滚脚本可人工执行，也可由生产二进制 `livegame -migrate down -version <版本> -backup-confirmed` 逐级执行。生产服务的迁移方式见 `docs/PRODUCTION.md`。
 
 | 版本 | 内容 |
 | --- | --- |

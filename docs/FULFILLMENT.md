@@ -1,6 +1,6 @@
 # 礼物履约与逐事件投递
 
-实现位于 `server/internal/fulfillment`。本地 demo 和 `server/cmd/api` 不启用这部分，现有快照 WebSocket 保持不变。
+实现位于 `server/internal/fulfillment`。本地 demo 和 `server/cmd/api` 不启用这部分，现有快照 WebSocket 保持不变。生产入口 `server/cmd/prod` 通过 HTTP 接口提供投递和回执，见 [PRODUCTION.md](PRODUCTION.md)。
 
 ## 官方依据
 

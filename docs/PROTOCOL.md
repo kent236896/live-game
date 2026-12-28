@@ -32,3 +32,5 @@ start 的 id 成为 match，回合从 1 开始。后续按 room.state.match、ro
 
 MySQL 主键为 lg_rooms.room_key 及 lg_events.(room,id)。相同名字的房间由内部 app/game/room 隔离。事件日志用于幂等，不代表履约成功。当前 WS 只保证最终状态更新，快速事件可能合并。正式礼物走独立的逐事件投递通道 `/douyin/client/events`，见 docs/FULFILLMENT.md，默认不挂载。快照不能作为付费凭证。暂无过期清理策略，长时间压测请用隔离库。
 
+生产客户端使用 `/v1/` 接口，见 docs/PRODUCTION.md。
+
