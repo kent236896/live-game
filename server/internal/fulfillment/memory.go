@@ -11,6 +11,7 @@ import (
 )
 
 type memState struct {
+	follows    map[string]FollowState
 	rooms      map[string]Room
 	sessions   map[string]Session
 	events     map[string]Event
@@ -23,7 +24,7 @@ type memState struct {
 
 func newMemState() *memState {
 	return &memState{
-		rooms: map[string]Room{}, sessions: map[string]Session{}, events: map[string]Event{},
+		follows: map[string]FollowState{}, rooms: map[string]Room{}, sessions: map[string]Session{}, events: map[string]Event{},
 		deliveries: map[string]Delivery{}, reports: map[string]Report{}, reviews: map[string]Review{},
 		games: map[string]p.Snapshot{}, gameEvents: map[string]p.Event{},
 	}
@@ -31,7 +32,7 @@ func newMemState() *memState {
 
 func (m *memState) clone() *memState {
 	return &memState{
-		rooms: maps.Clone(m.rooms), sessions: maps.Clone(m.sessions), events: maps.Clone(m.events),
+		follows: maps.Clone(m.follows), rooms: maps.Clone(m.rooms), sessions: maps.Clone(m.sessions), events: maps.Clone(m.events),
 		deliveries: maps.Clone(m.deliveries), reports: maps.Clone(m.reports), reviews: maps.Clone(m.reviews),
 		games: maps.Clone(m.games), gameEvents: maps.Clone(m.gameEvents),
 	}

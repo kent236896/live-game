@@ -9,6 +9,12 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'livegame', privileges: { standa
 const root = path.join(__dirname, 'web')
 const launch = process.argv.find((a) => a.startsWith('-token='))?.slice(7) || ''
 let session = ''
+let sender
+if (config.spout) app.commandLine.appendSwitch('force-device-scale-factor', '1')
+let host
+ipcMain.on('mode', (e, mode) => {
+  if (e.sender === host && ['canvas', 'three'].includes(mode)) sender?.update('mode', mode)
+})
 
 async function call(method, route, body) {
   const headers = {}
@@ -30,6 +36,7 @@ async function call(method, route, body) {
 }
 
 const routes = {
+  follow: () => call('GET', '/v1/follow'),
   state: (a) => call('GET', '/v1/state?since=' + Number(a.since)),
   command: (a) => call('POST', '/v1/command', a),
   connect: () => call('POST', '/v1/events/connect'),
@@ -37,21 +44,33 @@ const routes = {
   receipts: (a) => call('POST', '/v1/events/receipts', a),
 }
 
-ipcMain.handle('open', async () => {
+ipcMain.handle('open', async (e) => {
+  if (e.sender !== host) return { status: 403 }
   if (!launch) return { status: 0 }
   try {
     const r = await call('POST', '/v1/session', { app: config.app, token: launch })
     if (r.status !== 200) return { status: r.status }
     session = r.body.token
-    return { status: 200, game: r.body.game }
+    const spout = Boolean(config.spout && r.body.game === 'wuxing')
+    let spoutError = false
+    if (spout && !sender) {
+      try {
+        sender = require('./spout.cjs').startSender(BrowserWindow, r.body.app_id, r.body.follow,
+          ok => { if (!host.isDestroyed()) host.send('spout-status', ok) })
+      } catch { spoutError = true }
+    }
+    return { status: 200, game: r.body.game, follow: r.body.follow, spoutError }
   } catch {
     return { status: 503 }
   }
 })
 ipcMain.handle('api', async (_e, name, arg) => {
-  if (!session || !Object.hasOwn(routes, name)) return { status: 400 }
+  if (_e.sender !== host || !session || !Object.hasOwn(routes, name)) return { status: 400 }
   try {
-    return await routes[name](arg || {})
+    const result = await routes[name](arg || {})
+    if (result.status === 200 && ['state', 'command', 'follow'].includes(name))
+      sender?.update(name === 'follow' ? name : 'state', result.body)
+    return result
   } catch {
     return { status: 503 }
   }
@@ -88,11 +107,14 @@ app.whenReady().then(async () => {
     backgroundColor: '#0b101a',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, devTools: false, backgroundThrottling: false },
   })
+  host = win.webContents
+  win.once('closed', () => sender?.stop())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   await win.loadURL('livegame://app/')
 })
 
+app.once('will-quit', () => sender?.stop())
 let closing = false
 app.on('before-quit', (e) => {
   if (!session || closing) return

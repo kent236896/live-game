@@ -1,4 +1,6 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import '@web/style.css'
-createApp(App).mount('#app')
+import { output } from './spout.js'
+if (window.outputOnly) void output()
+else createApp(App).mount('#app')

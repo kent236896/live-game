@@ -11,7 +11,29 @@ import (
 )
 
 // MySQLRepo 与 lg_rooms、lg_events 共用同一数据库事务。表结构由 server/migrations 提供。
-type MySQLRepo struct{ db *gorm.DB }
+type MySQLRepo struct {
+	db        *gorm.DB
+	OnApplied func(*gorm.DB, p.Snapshot, Event) error
+}
+type watchedTx struct {
+	*sqlTx
+	game p.Snapshot
+	repo *MySQLRepo
+}
+
+func (t *watchedTx) SaveGame(v p.Snapshot, ev p.Event) error {
+	t.game = v
+	return t.sqlTx.SaveGame(v, ev)
+}
+func (t *watchedTx) InsertEvent(e Event) error {
+	if err := t.sqlTx.InsertEvent(e); err != nil {
+		return err
+	}
+	if e.Business == BizApplied && t.game.Key != "" {
+		return t.repo.OnApplied(t.db, t.game, e)
+	}
+	return nil
+}
 
 func NewMySQLRepo(s *storage.Store) (*MySQLRepo, error) {
 	db, err := s.MySQL()
@@ -22,7 +44,12 @@ func NewMySQLRepo(s *storage.Store) (*MySQLRepo, error) {
 }
 
 func (r *MySQLRepo) Tx(ctx context.Context, fn func(Tx) error) error {
-	return r.db.WithContext(ctx).Transaction(func(db *gorm.DB) error { return fn(&sqlTx{db}) })
+	return r.db.WithContext(ctx).Transaction(func(db *gorm.DB) error {
+		if r.OnApplied != nil {
+			return fn(&watchedTx{sqlTx: &sqlTx{db}, repo: r})
+		}
+		return fn(&sqlTx{db})
+	})
 }
 
 type sqlTx struct{ db *gorm.DB }

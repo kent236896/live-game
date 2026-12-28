@@ -184,6 +184,9 @@ func (Review) TableName() string { return "lg_fulfill_reviews" }
 
 // Payload 保留官方原始标识与数量。gift_num 原样保存，不推断单刷或组刷。
 type Payload struct {
+	FollowAction int64  `json:"user_follow_action,omitempty"`
+	FollowTarget string `json:"follow_sec_openid,omitempty"`
+	FollowName   string `json:"follow_nickname,omitempty"`
 	MsgType      string `json:"msg_type"`
 	MsgID        string `json:"msg_id"`
 	SecOpenID    string `json:"sec_openid"`
@@ -200,7 +203,7 @@ type Payload struct {
 }
 
 func payloadOf(ev douyin.Event) Payload {
-	return Payload{
+	return Payload{FollowAction: ev.FollowAction, FollowTarget: ev.FollowTarget, FollowName: ev.FollowName,
 		MsgType: ev.MsgType, MsgID: ev.MsgID, SecOpenID: ev.SecOpenID, Nickname: ev.Nickname,
 		Content: ev.Content, SecGiftID: ev.SecGiftID, MagicGiftID: ev.MagicGiftID,
 		GiftNum: ev.GiftNum, GiftValue: ev.GiftValue, LikeNum: ev.LikeNum,

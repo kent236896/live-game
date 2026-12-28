@@ -16,9 +16,7 @@ func (c AppConfig) Validate() error {
 	if err := validateSecret(c.PushSecret); err != nil {
 		return err
 	}
-	if c.Caps.Follow {
-		return fmt.Errorf("%w: 关注能力未确认，禁止开启", ErrConfig)
-	}
+
 	return nil
 }
 
@@ -45,6 +43,8 @@ func (c Capabilities) Allows(msgType string) bool {
 		return c.Gift
 	case MsgLike:
 		return c.Like
+	case MsgFollow:
+		return c.Follow
 	case MsgFansclub:
 		return c.Fansclub
 	default:

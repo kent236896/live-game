@@ -12,7 +12,7 @@
 | 直播互动工具 | 以主播为展示主体的助播工具（投票助理、计数挑战等）。文档写明暂不准入新插件；互动数据走 JS API，后端需部署抖音云。 | 否 | [互动工具接入指南](https://developer.open-douyin.com/docs/resource/zh-CN/live-interactive-tools/introduction/interactive-tools-guide) |
 | 小游戏 | 独立轻量游戏，短视频挂载、直播小摇杆等入口，含广告与内购。 | 否 | [了解抖音小游戏](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/guide/minigame/introduction/) |
 
-直播玩法数据推送的 `msg_type` 以直播玩法「启动任务 / 数据开放」文档为准：`live_comment`、`live_gift`、`live_like`、`live_fansclub`。不得把互动工具的关注推送、小游戏支付回调或 Unity SDK 字段拼进本接入层。
+直播玩法数据推送的 `msg_type` 以直播玩法「启动任务 / 数据开放」文档为准：`live_comment`、`live_gift`、`live_like`、`live_fansclub`。直播玩法专项关注指引另列 `live_follow`。不得把互动工具的关注推送、小游戏支付回调或 Unity SDK 字段拼进本接入层。
 
 常见问题写明：开发配置下若看不到礼物/评论/点赞能力，需自查玩法分类是否为【直播玩法】。[常见问题](https://developer.open-douyin.com/docs/resource/zh-CN/interaction/develop/server/live-room-scope/access-faq)
 
@@ -46,7 +46,7 @@
 | 抖音云云调用 | https://developer.open-douyin.com/docs/resource/zh-CN/developer/tools/cloud/function-service/cloud-call | 检索所得 |
 | 抖音云资源复用 | https://developer.open-douyin.com/docs/resource/zh-CN/developer/tools/cloud/function-service/resource-commons | 检索所得 |
 
-关注互动数据详情页 `.../jierushuoming/yonghuxinxi/followinteractiondata` 于检索日返回 404，关注推送字段未采信。
+关注接口现按直播玩法专项指引实现，字段及联调范围见 [接入说明](INTEGRATION.md)。
 
 ## 能力申请前置条件
 
@@ -56,7 +56,7 @@
 4. 点赞：控制台「能力 > 用户信息 > 获取点赞互动数据」。文档写明低概率丢包。
 5. 礼物：控制台「能力 > 基础互动能力 > 直播间礼物互动能力」，最多配置 8 种礼物；进阶效果需与包体一致。
 6. 粉丝团：控制台「能力 > 用户信息 > 获取粉丝团互动数据」。本阶段默认关闭。
-7. 关注、用户头像展示：能力概述列出「直播间观众关注状态」「直播间用户信息 / 用户授权信息」。关注详情页 404；头像在推送 payload 中出现，但展示能力需单独确认。本阶段默认关闭，不把这两项当已开通能力。
+7. 关注、用户头像展示：能力概述列出「直播间观众关注状态」「直播间用户信息 / 用户授权信息」。关注使用专项指引；头像在推送 payload 中出现，但展示能力需单独确认。本阶段默认关闭，不把这两项当已开通能力。
 8. 获取直播信息需要申请包体管理 / 玩法客户端能力。exe 由直播伴侣以 `-token=xxx` 拉起，token 有效期 30 分钟。[玩法客户端](https://developer.open-douyin.com/docs/resource/zh-CN/interaction/introduction/capabilities/jierushuoming/pingtaijichu/)、[直播信息](https://developer.open-douyin.com/docs/resource/zh-CN/interaction/develop/server/live-room-scope/live-info)
 9. 启动推送前：玩法已被挂载；调试需主播身份扫码。每种 `msg_type` 单独启动任务。单 `app_id` 任务类接口 10 次/秒。
 10. 履约上报自 2025-04-15 起为上线玩法必接。非 Unity：服务端在确认客户端收到后报 `ack_type=1`，确认处理完成后报 `ack_type=2`。本阶段只记录该语义，不向平台上报。
@@ -221,7 +221,7 @@ body 是对应类型对象数组的 JSON。FAQ 3.2：payload 即 HTTP body，不
 ## 需补充的材料
 
 1. 本玩法是否已通过创意投稿，以及控制台已开通能力清单（评论 / 点赞 / 礼物 / 粉丝团 / 关注 / 用户信息）。
-2. 关注互动数据的现行官方 URL 与推送或回调字段（检索日详情页 404）。
+2. 核对测试房关注回调中的双方标识、回关方向及时间戳。
 3. 用户头像：推送里的 `avatar_url` 是否可直接展示，还是必须走「直播间用户信息」加密组件或用户授权。
 4. payload `timestamp` 的实际单位（文档写毫秒，示例像秒）。
 5. 推送 `x-msg-type` 在粉丝团任务下的实际取值是否为 `live_fansclub`。

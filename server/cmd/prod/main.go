@@ -154,15 +154,37 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	var teams *prod.TeamQueue
+	if raw := os.Getenv("LG_TEAM_GROUPS"); raw != "" {
+		groups := map[string]prod.Groups{}
+		if json.Unmarshal([]byte(raw), &groups) != nil || len(groups) == 0 || os.Getenv("DOUYIN_PUSH_SECRETS_FILE") == "" {
+			return errors.New("请配置有效 LG_TEAM_GROUPS 与回调签名密钥文件")
+		}
+		for alias, g := range groups {
+			found := false
+			for i := range apps {
+				if apps[i].Alias == alias && apps[i].Game == "wuxing" && g.Valid() {
+					apps[i].Groups = g
+					found = true
+				}
+			}
+			if !found {
+				return errors.New("选队配置需要已启用的五行擂台和两个不同阵营")
+			}
+		}
+		teams = &prod.TeamQueue{DB: db, Groups: groups, Send: client.SendTeam}
+		store.OnWrite = teams.Host
+		repo.OnApplied = teams.Applied
+	}
 	var reporter fulfillment.Reporter
 	if os.Getenv("LG_FULFILLMENT_REPORT") == "1" {
 		reporter = client.Reporter()
 	}
-	fs, err := fulfillment.NewService(repo, games, reporter, fulfillment.Options{})
+	fs, err := fulfillment.NewService(repo, games, reporter, fulfillment.Options{Follow: caps.Follow})
 	if err != nil {
 		return err
 	}
-	srv, err := prod.New(prod.Options{Store: store, Fulfillment: fs, Platform: client, Apps: apps,
+	srv, err := prod.New(prod.Options{Teams: teams, Store: store, Fulfillment: fs, Platform: client, Apps: apps,
 		CallbackMode: mode, TrustProxy: os.Getenv("LG_TRUST_PROXY") == "1"})
 	if err != nil {
 		return err
@@ -177,6 +199,10 @@ func run() error {
 
 	work, cancelWork := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
+	if teams != nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); teams.Run(work) }()
+	}
 	wg.Add(2)
 	go func() { defer wg.Done(); srv.Timers(work) }()
 	go func() {
@@ -224,6 +250,8 @@ func parseCaps(v string) (douyin.Capabilities, error) {
 		case "":
 		case "comment":
 			c.Comment = true
+		case "follow":
+			c.Follow = true
 		case "like":
 			c.Like = true
 		case "gift":
@@ -232,7 +260,7 @@ func parseCaps(v string) (douyin.Capabilities, error) {
 			return c, fmt.Errorf("不支持的能力 %q", f)
 		}
 	}
-	if !c.Comment && !c.Like && !c.Gift {
+	if !c.Comment && !c.Like && !c.Gift && !c.Follow {
 		return c, errors.New("LG_CAPABILITIES 至少开启一项")
 	}
 	return c, nil

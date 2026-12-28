@@ -6,6 +6,7 @@ const (
 	MsgComment  = "live_comment"
 	MsgGift     = "live_gift"
 	MsgLike     = "live_like"
+	MsgFollow   = "live_follow"
 	MsgFansclub = "live_fansclub"
 
 	CallbackPath = "/douyin/apps/{app}/live_data"
@@ -66,6 +67,9 @@ type Event struct {
 	Timestamp    int64
 	Test         bool
 	AudienceOpen string
+	FollowAction int64
+	FollowTarget string
+	FollowName   string
 	FansReason   int64
 	FansLevel    int64
 	BodyHash     string

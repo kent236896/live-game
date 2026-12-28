@@ -12,6 +12,8 @@ type Repo interface {
 
 // Tx 内的读取在 MySQL 上加行锁。调用方总是先锁 Room。
 type Tx interface {
+	Follow(id string) (FollowState, bool, error)
+	SaveFollow(FollowState) error
 	Room(id string) (Room, bool, error)
 	EnsureRoom(r Room) (Room, error)
 	SaveRoom(r Room) error

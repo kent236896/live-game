@@ -15,7 +15,8 @@ import (
 )
 
 type Options struct {
-	Clock Clock
+	Follow bool
+	Clock  Clock
 	// 投递
 	DeliveryTimeout  time.Duration
 	ProcessTimeout   time.Duration
@@ -131,6 +132,14 @@ func (s *Service) OpenSession(ctx context.Context, live douyin.Session, gameKey 
 		if err := tx.SaveSession(sess); err != nil {
 			return err
 		}
+		if s.opt.Follow {
+			if live.AnchorOpenID == "" {
+				return ErrSession
+			}
+			if err := tx.SaveFollow(FollowState{ID: digest("feed", id), Anchor: digest("anchor", live.AnchorOpenID)}); err != nil {
+				return err
+			}
+		}
 		room.SessionID = id
 		return tx.SaveRoom(room)
 	})
@@ -209,7 +218,7 @@ func (s *Service) Get(appID, roomID, msgID string) (douyin.Event, bool) {
 	var out douyin.Event
 	found := false
 	_ = s.repo.Tx(context.Background(), func(tx Tx) error {
-		for _, t := range []string{douyin.MsgGift, douyin.MsgComment, douyin.MsgLike} {
+		for _, t := range []string{douyin.MsgGift, douyin.MsgComment, douyin.MsgLike, douyin.MsgFollow} {
 			e, ok, err := tx.PeekEvent(BusinessID(appID, roomID, t, msgID))
 			if err != nil {
 				return err
@@ -218,7 +227,7 @@ func (s *Service) Get(appID, roomID, msgID string) (douyin.Event, bool) {
 				var pl Payload
 				_ = json.Unmarshal(e.Payload, &pl)
 				out = douyin.Event{AppID: e.AppID, RoomID: e.RoomID, MsgType: e.MsgType, MsgID: e.MsgID,
-					SecOpenID: pl.SecOpenID, Nickname: pl.Nickname, Content: pl.Content, SecGiftID: pl.SecGiftID,
+					FollowAction: pl.FollowAction, FollowName: pl.FollowName, FollowTarget: pl.FollowTarget, SecOpenID: pl.SecOpenID, Nickname: pl.Nickname, Content: pl.Content, SecGiftID: pl.SecGiftID,
 					MagicGiftID: pl.MagicGiftID, GiftNum: pl.GiftNum, GiftValue: pl.GiftValue, LikeNum: pl.LikeNum,
 					Timestamp: pl.Timestamp, Test: pl.Test, AudienceOpen: pl.AudienceOpen}
 				found = true
@@ -231,7 +240,7 @@ func (s *Service) Get(appID, roomID, msgID string) (douyin.Event, bool) {
 }
 
 func (s *Service) Ingest(ctx context.Context, ev douyin.Event) (bool, error) {
-	if !Supported(ev.MsgType) {
+	if !Supported(ev.MsgType) && !(ev.MsgType == douyin.MsgFollow && s.opt.Follow) {
 		return false, fmt.Errorf("%w: %s 缺少履约依据", douyin.ErrDisabled, ev.MsgType)
 	}
 	game, ok := s.games[ev.AppID]
@@ -274,6 +283,9 @@ func (s *Service) Ingest(ctx context.Context, ev douyin.Event) (bool, error) {
 			return nil
 		}
 
+		if ev.MsgType == douyin.MsgFollow {
+			return ingestFollow(tx, sess, ev, Event{ID: id, RoomKey: room.ID, SessionID: sess.ID, AppID: ev.AppID, RoomID: ev.RoomID, MsgType: ev.MsgType, MsgID: ev.MsgID, Fingerprint: fp, Payload: payload, ReceivedAt: now})
+		}
 		snap, hasGame, err := tx.Game(sess.GameKey)
 		if err != nil {
 			return err
@@ -348,7 +360,7 @@ func (s *Service) Ingest(ctx context.Context, ev douyin.Event) (bool, error) {
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, douyin.ErrSession), errors.Is(err, douyin.ErrConflict):
+		case errors.Is(err, douyin.ErrPayload), errors.Is(err, douyin.ErrSession), errors.Is(err, douyin.ErrConflict):
 			return false, err
 		}
 		return false, fmt.Errorf("%w: %v", douyin.ErrStore, err)

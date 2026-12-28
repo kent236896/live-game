@@ -65,9 +65,9 @@ func TestOfficialSignatureExample(t *testing.T) {
 	}
 }
 
-func TestConfigRejectsFollowAndShortSetup(t *testing.T) {
-	if err := (AppConfig{AppID: testApp, PushSecret: testSecret, Caps: Capabilities{Follow: true}}).Validate(); err == nil {
-		t.Fatal("关注能力应默认禁止开启")
+func TestConfigAllowsExplicitFollow(t *testing.T) {
+	if err := (AppConfig{AppID: testApp, PushSecret: testSecret, Caps: Capabilities{Follow: true}}).Validate(); err != nil {
+		t.Fatal(err)
 	}
 	if err := (AppConfig{AppID: "", PushSecret: testSecret}).Validate(); err == nil {
 		t.Fatal("空应用应失败")
@@ -263,4 +263,21 @@ func TestLocalEventIDRuleNotApplied(t *testing.T) {
 
 func resign(s Sample) Sample {
 	return s
+}
+
+func TestFollowPush(t *testing.T) {
+	reg, _, inbox := setup(t, Capabilities{Follow: true})
+	s := Sample{AppID: testApp, RoomID: testRoom, MsgType: MsgFollow, Nonce: "n", Stamp: "1700000000000", Secret: testSecret,
+		Body: `[{"msg_id":"f1","sec_openid":"viewer","nickname":"路人","follow_sec_openid":"anchor_demo","user_follow_action":1,"timestamp":1700000000000}]`}
+	if got := post(t, reg.Handler(), testApp, s, nil); got.Code != 200 {
+		t.Fatal(got.Code)
+	}
+	ev, ok := inbox.Get(testApp, testRoom, "f1")
+	if !ok || ev.FollowTarget != "anchor_demo" || ev.FollowAction != 1 {
+		t.Fatal("关注字段错误")
+	}
+	s.Body = `[{"msg_id":"f2","sec_openid":"viewer","follow_sec_openid":"anchor_demo","user_follow_action":4,"timestamp":1700000000001}]`
+	if got := post(t, reg.Handler(), testApp, s, nil); got.Code != 400 {
+		t.Fatal(got.Code)
+	}
 }

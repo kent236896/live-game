@@ -63,7 +63,7 @@ func (g EngineGame) Apply(state json.RawMessage, id string, ev douyin.Event, ela
 	}
 	c := p.Command{
 		ID: "dy-" + id[:40], Match: cur.Match, Round: cur.Round,
-		UID: "dy" + digest("uid", ev.AppID, ev.SecOpenID)[:32], Name: string(name[:min(len(name), 16)]),
+		UID: viewerID(ev.AppID, ev.SecOpenID), Name: string(name[:min(len(name), 16)]),
 	}
 	switch ev.MsgType {
 	case douyin.MsgGift:

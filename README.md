@@ -1,6 +1,7 @@
 # 直播互动平台 · 五行擂台
 
-本地开发版 0.1。用 Cursor 打开包含 package.json、server、web 的 live-game 目录。按 docs/CURSOR_PROMPTS.md 顺序开发。所有礼物、关注、身份均为模拟，未连接抖音。
+本地开发版 0.1。用 Cursor 打开包含 package.json、server、web 的 live-game 目录。按 docs/CURSOR_PROMPTS.md 顺序开发。本地模拟工作台的礼物、关注、身份均为模拟，未连接抖音。
+生产版五行擂台接入与验证请先看 [抖音互动与 Spout](docs/INTEGRATION.md)。
 
 完整的启动步骤和各服务作用见 docs/STARTUP.md。
 

@@ -20,11 +20,12 @@ import (
 )
 
 type Store struct {
-	db     *gorm.DB
-	cache  *redis.Client
-	mu     sync.Mutex
-	rooms  map[string]p.Snapshot
-	events map[string]map[string]p.Event
+	OnWrite func(*gorm.DB, p.Snapshot, p.Event) error
+	db      *gorm.DB
+	cache   *redis.Client
+	mu      sync.Mutex
+	rooms   map[string]p.Snapshot
+	events  map[string]map[string]p.Event
 	// OnLock 与 OnPool 可选，分别记录获取房间锁和取得连接的耗时，仅供测量。
 	OnLock func(time.Duration)
 	OnPool func(time.Duration)
@@ -264,6 +265,11 @@ func (s *Store) Apply(ctx context.Context, key string, version int64, c p.Comman
 		}
 		if e = tx.Create(&ev).Error; e != nil {
 			return e
+		}
+		if s.OnWrite != nil {
+			if e = s.OnWrite(tx, v, ev); e != nil {
+				return e
+			}
 		}
 		if testApplyHook != nil {
 			if e = testApplyHook(); e != nil {

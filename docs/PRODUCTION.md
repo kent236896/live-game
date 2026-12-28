@@ -1,6 +1,7 @@
 # 生产构建与抖音云约束
 
 本文记录公开文档的查验结果和生产构建方式。尚未部署，尚未连接真实抖音。上线状态见 [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md)。
+五行擂台新增迁移、选队配置、关注贴纸和 GPU 输出详见 [互动接入](INTEGRATION.md)。
 
 ## 抖音云约束
 
@@ -84,7 +85,7 @@
 | `REDIS_ADDR` 或 `REDIS_ADDRESS`、`REDIS_USERNAME`、`REDIS_PASSWORD`、`REDIS_DB` | Redis。使用 `REDIS_ADDRESS` 时 `REDIS_DB` 默认 0 |
 | `LG_ALLOW_PLATFORM` | 必须为 `1` 才会创建平台客户端 |
 | `DOUYIN_CREDENTIAL_MODE` 等 | 见 [DOUYIN_CREDENTIALS.md](DOUYIN_CREDENTIALS.md) |
-| `LG_CAPABILITIES` | `comment,like,gift` 中已开通的能力 |
+| `LG_CAPABILITIES` | `comment,like,gift,follow` 中已开通的能力 |
 | `LG_CALLBACK_MODE` | `signature`（默认）或 `cloud`。`cloud` 只能配合 `managed` |
 | `DOUYIN_PUSH_SECRETS_FILE` | 签名模式下 `app_id -> 推送密钥` 的 JSON 文件 |
 | `LG_FULFILLMENT_REPORT` | 为 `1` 时向平台上报履约，默认关闭 |

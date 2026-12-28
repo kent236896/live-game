@@ -22,6 +22,9 @@ if (url.protocol !== 'https:' || url.username || url.password || url.pathname !=
 }
 if (!/^[a-z0-9_-]{1,48}$/.test(app)) throw new Error('--app 无效')
 
+const native = arg('spout-addon')
+const spout = process.argv.includes('--spout-addon')
+if (spout && (!native.endsWith('.node') || !fs.statSync(native).isFile())) throw new Error('需要 Windows x64 sender.node')
 const client = path.join(root, 'client-prod')
 await build({ configFile: path.join(client, 'vite.config.mjs'), logLevel: 'warn' })
 
@@ -35,7 +38,12 @@ fs.renameSync(path.join(out, 'electron.exe'), path.join(out, 'livegame.exe'))
 const appDir = path.join(out, 'resources', 'app')
 fs.mkdirSync(appDir, { recursive: true })
 for (const f of ['main.cjs', 'preload.cjs']) fs.copyFileSync(path.join(client, 'electron', f), path.join(appDir, f))
-fs.writeFileSync(path.join(appDir, 'config.json'), JSON.stringify({ server: url.origin, app }, null, 2))
+if (spout) {
+  fs.copyFileSync(path.join(client, 'electron', 'spout.cjs'), path.join(appDir, 'spout.cjs'))
+  fs.copyFileSync(path.join(client, 'electron', 'output.cjs'), path.join(appDir, 'output.cjs'))
+  fs.copyFileSync(native, path.join(appDir, 'sender.node'))
+}
+fs.writeFileSync(path.join(appDir, 'config.json'), JSON.stringify({ server: url.origin, app, spout }, null, 2))
 fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'livegame', productName: '五行擂台', version: '0.1.0', main: 'main.cjs' }, null, 2))
 fs.cpSync(path.join(client, 'dist'), path.join(appDir, 'web'), { recursive: true })
 const arena = path.join(appDir, 'web', 'arena')

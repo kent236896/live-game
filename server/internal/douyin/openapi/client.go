@@ -100,7 +100,7 @@ func (c *Client) cred(ctx context.Context, appID string) (credential.Credential,
 
 func validTask(roomID, msgType string) bool {
 	switch msgType {
-	case douyin.MsgComment, douyin.MsgGift, douyin.MsgLike, douyin.MsgFansclub:
+	case douyin.MsgComment, douyin.MsgGift, douyin.MsgLike, douyin.MsgFollow, douyin.MsgFansclub:
 		return roomID != ""
 	}
 	return false

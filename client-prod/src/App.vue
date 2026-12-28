@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, shallowRef } from 'vue'
+import { sticker } from './sticker.js'
 import { stage } from '@web/stage.js'
 import { createSession } from './session.js'
 
@@ -21,7 +22,8 @@ const label = computed(
       failed: '无法连接服务，请稍后重新启动',
     })[status.value],
 )
-let render, session
+let render, session, follow, notice, timer, stopped = false
+const spoutError = ref(false)
 
 async function act(kind) {
   if (busy.value || !session) return
@@ -46,13 +48,14 @@ async function toggleSound() {
 }
 async function switchRenderer() {
   rendererMode.value = await render.renderer(rendererMode.value)
+  window.livegame.mode(rendererMode.value)
 }
 const escape = (e) => e.key === 'Escape' && (clean.value = false)
 
 onMounted(async () => {
   window.addEventListener('keydown', escape)
   try {
-    render = await stage(canvas.value, layer.value, () => {}, (s) => (rendererMode.value = s.mode))
+    render = await stage(canvas.value, layer.value, () => {}, (s) => (rendererMode.value = s.mode), (ctx, now) => { if (follow) sticker(ctx, now, notice) })
   } catch {
     error.value = '画面载入失败'
     return
@@ -64,6 +67,17 @@ onMounted(async () => {
     return
   }
   game.value = opened.game
+  spoutError.value = opened.spoutError
+  bridge.status(ok => { spoutError.value = !ok })
+  follow = opened.follow
+  if (follow) {
+    const refresh = async () => {
+      const result = await bridge.api('follow').catch(() => null)
+      notice = result?.status === 200 ? result.body : null
+      if (!stopped && ![401, 409].includes(result?.status)) timer = setTimeout(refresh, 1000)
+    }
+    void refresh()
+  }
   session = createSession({
     api: bridge.api,
     onState: (p) => {
@@ -74,6 +88,8 @@ onMounted(async () => {
   })
 })
 onUnmounted(() => {
+  stopped = true
+  clearTimeout(timer)
   session?.stop()
   render?.dispose()
   window.removeEventListener('keydown', escape)
@@ -86,6 +102,7 @@ onUnmounted(() => {
       <b>擂</b>
       <div>{{ poll ? '阵营投票' : '五行擂台' }}</div>
     </div>
+    <strong v-if="spoutError" role="alert">Spout 输出失败，请检查发送端和显卡</strong>
     <div class="status"><i :class="{ ok: status === 'online' }"></i>{{ label }}</div>
   </header>
   <main :class="{ clean }">

@@ -93,6 +93,17 @@ func parseRow(msgType string, row map[string]any, caps Capabilities) (Event, err
 			return Event{}, fmt.Errorf("%w: 幸运魔方", ErrDisabled)
 		}
 		ev.MagicGiftID = magic
+	case MsgFollow:
+		target, err := requireString(row, "follow_sec_openid")
+		if err != nil {
+			return Event{}, err
+		}
+		action, err := requireInt(row, "user_follow_action")
+		if err != nil || action < 1 || action > 3 || target == openID || ts <= 0 {
+			return Event{}, ErrPayload
+		}
+		ev.FollowTarget, ev.FollowName, ev.FollowAction = target, optionalString(row, "follow_nickname"), action
+		ev.Count = 1
 	case MsgFansclub:
 		if v, ok, err := optionalInt(row, "fansclub_reason_type"); err != nil {
 			return Event{}, err

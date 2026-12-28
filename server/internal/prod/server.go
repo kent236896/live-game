@@ -37,6 +37,7 @@ type Platform interface {
 }
 
 type App struct {
+	Groups Groups
 	Alias  string
 	Game   string
 	Douyin douyin.AppConfig
@@ -49,6 +50,7 @@ const (
 )
 
 type Options struct {
+	Teams        *TeamQueue
 	Store        Store
 	Fulfillment  *fulfillment.Service
 	Platform     Platform
@@ -96,6 +98,12 @@ func New(opt Options) (*Server, error) {
 	}
 	var cfgs []douyin.AppConfig
 	for _, a := range opt.Apps {
+		if a.Groups != (Groups{}) {
+			if !a.Groups.Valid() || a.Game != "wuxing" {
+				return nil, errors.New("无效选队配置")
+			}
+			a.Engine = stampStart(a.Engine)
+		}
 		if !p.ID.MatchString(a.Alias) || a.Game == "" || a.Engine == nil {
 			return nil, errors.New("应用配置无效")
 		}
@@ -121,6 +129,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /readyz", s.ready)
 	mux.HandleFunc("POST /v1/session", s.openSession)
 	mux.HandleFunc("DELETE /v1/session", s.auth(s.closeSession))
+	mux.HandleFunc("GET /v1/follow", s.auth(s.follow))
 	mux.HandleFunc("GET /v1/state", s.auth(s.state))
 	mux.HandleFunc("POST /v1/command", s.auth(s.command))
 	mux.HandleFunc("POST /v1/events/connect", s.auth(s.connect))
@@ -128,6 +137,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/events/receipt", s.auth(s.receipt))
 	mux.HandleFunc("POST /v1/events/receipts", s.auth(s.receipts))
 	mux.HandleFunc("POST /douyin/apps/{app}/live_data", s.push)
+	mux.HandleFunc("POST /douyin/apps/{app}/team/{action}", s.team)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if v := recover(); v != nil {
@@ -211,7 +221,7 @@ func gameKey(a App, roomID string) string {
 
 func tasks(c douyin.Capabilities) []string {
 	var out []string
-	for _, t := range []string{douyin.MsgComment, douyin.MsgLike, douyin.MsgGift} {
+	for _, t := range []string{douyin.MsgComment, douyin.MsgLike, douyin.MsgGift, douyin.MsgFollow} {
 		if c.Allows(t) {
 			out = append(out, t)
 		}
@@ -244,6 +254,10 @@ func (s *Server) openSession(w http.ResponseWriter, r *http.Request) {
 		fail(w, 401, "unauthorized")
 		return
 	}
+	if a.Groups.Valid() && (s.opt.Teams == nil || s.opt.Teams.Bind(ctx, gameKey(a, live.RoomID), live) != nil) {
+		fail(w, 503, "team_binding")
+		return
+	}
 	id, token, err := s.opt.Fulfillment.OpenSession(ctx, live, gameKey(a, live.RoomID))
 	if err != nil {
 		fail(w, 503, "unavailable")
@@ -257,7 +271,7 @@ func (s *Server) openSession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	reply(w, 200, map[string]any{"token": token, "app": a.Alias, "game": a.Game, "expires_in": int(s.opt.SessionTTL.Seconds())})
+	reply(w, 200, map[string]any{"follow": a.Douyin.Caps.Follow, "app_id": a.Douyin.AppID, "token": token, "app": a.Alias, "game": a.Game, "expires_in": int(s.opt.SessionTTL.Seconds())})
 }
 
 type session struct {
@@ -570,4 +584,17 @@ func (s *Server) Timers(ctx context.Context) {
 			}
 		}
 	}
+}
+
+func (s *Server) follow(w http.ResponseWriter, r *http.Request, ss session) {
+	if !ss.app.Douyin.Caps.Follow {
+		fail(w, 403, "disabled")
+		return
+	}
+	notice, at, err := s.opt.Fulfillment.FollowNotice(r.Context(), ss.ID)
+	if err != nil {
+		fail(w, 503, "unavailable")
+		return
+	}
+	reply(w, 200, map[string]any{"notice": notice, "at": at})
 }

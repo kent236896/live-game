@@ -4,7 +4,7 @@ export function field(canvas) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
   if (!context) return null
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true })
-  renderer.setSize(720, 1280, false)
+  renderer.setSize(canvas.width, canvas.height, false)
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(43, 9 / 16, 0.1, 24)
   camera.position.z = 9

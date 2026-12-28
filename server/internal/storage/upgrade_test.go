@@ -54,10 +54,10 @@ func TestUpgradeAppliesOnceInOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(got, ",") != "0001_fulfillment_outbox,0002_admin" {
+	if strings.Join(got, ",") != "0001_fulfillment_outbox,0002_admin,0003_interactions" {
 		t.Fatalf("unexpected %v", got)
 	}
-	if !f.tables["lg_admin_apps"] || !f.tables["lg_deliveries"] {
+	if !f.tables["lg_team_jobs"] || !f.tables["lg_admin_apps"] || !f.tables["lg_deliveries"] {
 		t.Fatal("tables missing")
 	}
 	runs := f.runs

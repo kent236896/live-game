@@ -4,7 +4,7 @@ import { sliceReel } from './three/slice.js'
 import { FrameMeter } from './three/meter.js'
 import { assetNote } from './three/assets.js'
 
-export async function stage(canvas, layer, finish, onMode = () => {}) {
+export async function stage(canvas, layer, finish, onMode = () => {}, onFrame) {
   const textures = {}
   await Promise.all(
     ['icons', 'brush', 'sky'].map(async (name) => {
@@ -22,6 +22,7 @@ export async function stage(canvas, layer, finish, onMode = () => {}) {
     })
     .catch(() => {})
   const ctx = canvas.getContext('2d')
+  ctx.scale(canvas.width / 720, canvas.height / 1280)
   const make = (width, height) =>
     Object.assign(document.createElement('canvas'), { width, height })
   const draw = renderer(ctx, textures, make)
@@ -133,6 +134,7 @@ export async function stage(canvas, layer, finish, onMode = () => {}) {
     layer.style.visibility = three ? 'hidden' : ''
     if (field && !three)
       field.draw(now / 1000, Boolean(view.liveUlt()) || view.phase === 'fight')
+    onFrame?.(ctx, now)
     meter?.push(now, performance.now() - begin)
     raf = requestAnimationFrame(frame)
   }
