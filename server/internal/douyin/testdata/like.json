@@ -1,0 +1,10 @@
+[
+  {
+    "msg_id": "like-10003",
+    "sec_openid": "openid_demo_user_1",
+    "like_num": 15,
+    "avatar_url": "https://example.invalid/avatar.png",
+    "nickname": "脱敏观众",
+    "timestamp": 1649068964000
+  }
+]

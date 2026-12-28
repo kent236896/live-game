@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.log
+*.exe
+.env
+.env.*
+!.env.example
+/server/api
+*.local
+.DS_Store
+captures/
+release/
+reports/

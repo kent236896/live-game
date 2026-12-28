@@ -1,0 +1,10 @@
+[
+  {
+    "msg_id": "cmt-10001",
+    "sec_openid": "openid_demo_user_1",
+    "content": "红",
+    "avatar_url": "https://example.invalid/avatar.png",
+    "nickname": "脱敏观众",
+    "timestamp": 1649068964000
+  }
+]

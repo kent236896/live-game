@@ -1,0 +1,47 @@
+{
+  "name": "live-game-platform",
+  "private": true,
+  "version": "0.1.0",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite web --host 127.0.0.1 --strictPort",
+    "desktop": "electron .",
+    "build": "vite build web",
+    "admin:server": "cd server && go run -buildvcs=false ./cmd/admin -auto-migrate",
+    "admin:demo": "cd server && go run -buildvcs=false ./cmd/admin -memory",
+    "admin:dev": "vite admin-web --host 127.0.0.1 --port 5174 --strictPort",
+    "admin:build": "vue-tsc --noEmit -p admin-web/tsconfig.json && vite build admin-web",
+    "preview": "vite preview web --host 127.0.0.1 --port 5173 --strictPort",
+    "test": "node web/public/arena/test.cjs && node --test scripts/slice.test.mjs && node --test scripts/smoke.mjs",
+    "test:slice": "node --test scripts/slice.test.mjs",
+    "capture:slice": "node scripts/capture-slice.mjs",
+    "server": "cd server && go run -buildvcs=false ./cmd/api -auto-migrate",
+    "demo": "cd server && go run -buildvcs=false ./cmd/api -memory",
+    "check": "cd server && go run -buildvcs=false ./cmd/api -check",
+    "migrate": "cd server && go run -buildvcs=false ./cmd/api -migrate",
+    "db:status": "cd server && go run -buildvcs=false ./cmd/api -db-status",
+    "db:update": "cd server && go run -buildvcs=false ./cmd/api -upgrade",
+    "sync": "node scripts/sync.cjs",
+    "package:client": "node scripts/package-client.mjs",
+    "test:client": "node --test scripts/client-prod.test.mjs",
+    "loadtest": "cd server && go run -buildvcs=false ./cmd/loadtest",
+    "configure": "powershell.exe -NoProfile -File scripts/configure.ps1",
+    "start": "node scripts/studio.mjs",
+    "start:demo": "node scripts/studio.mjs --memory",
+    "start:web": "node scripts/studio.mjs --browser",
+    "start:web-demo": "node scripts/studio.mjs --browser --memory"
+  },
+  "dependencies": {
+    "element-plus": "^2.10.5",
+    "three": "^0.180.0",
+    "vue": "^3.5.17"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "electron": "^39.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.1.0",
+    "vue-tsc": "^3.1.0",
+    "ws": "^8.18.3"
+  }
+}

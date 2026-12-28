@@ -1,0 +1,14 @@
+[
+  {
+    "msg_id": "gift-10002",
+    "sec_openid": "openid_demo_user_1",
+    "sec_gift_id": "IkkadLfz7O/a5UR45p/OOCCG6ewAWVbsuzR/Z+v1v76CBU+mTG/wPjqdpfg=",
+    "gift_num": 2,
+    "gift_value": 19800,
+    "avatar_url": "https://example.invalid/avatar.png",
+    "nickname": "脱敏观众",
+    "timestamp": 1649068964000,
+    "test": false,
+    "audience_sec_open_id": ""
+  }
+]

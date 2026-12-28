@@ -1,0 +1,287 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 29% 58%, #222d46, transparent 60%), #090d17;
+  color: #e6eaf5;
+  font:
+    14px/1.45 'Microsoft Yahei',
+    sans-serif;
+}
+header,
+.row,
+main,
+.brand,
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  justify-content: space-between;
+  padding: 0 4vw;
+  height: 70px;
+  background: #0f1421;
+  border-bottom: 1px solid #252b3b;
+}
+.brand {
+  font-weight: bold;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.brand b {
+  border: 1px solid #e8c58a;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font: 900 24px serif;
+  color: #f6d59a;
+  background: #362a22;
+}
+small,
+.meta,
+.status,
+h3 span {
+  font-size: 12px;
+  color: #9daabe;
+  font-weight: 400;
+}
+small {
+  display: block;
+  letter-spacing: 1px;
+}
+i {
+  width: 7px;
+  height: 7px;
+  background: #fab168;
+  border-radius: 50%;
+}
+i.ok {
+  background: #54e3ae;
+  box-shadow: 0 0 9px #54e3ae77;
+}
+main {
+  min-height: calc(100dvh - 70px);
+  justify-content: center;
+  gap: clamp(14px, 4vw, 65px);
+  padding: 15px;
+}
+section {
+  position: relative;
+  height: min(calc(100dvh - 104px), calc((100vw - 445px) * 16 / 9));
+  aspect-ratio: 9/16;
+  box-shadow: 0 20px 80px #03071299;
+  border: 1px solid #49475b;
+  background: #080d18;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+canvas + canvas {
+  pointer-events: none;
+}
+aside {
+  background: linear-gradient(140deg, #191f30, #111725);
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #46516a transparent;
+  width: 388px;
+  padding: 21px;
+  border-radius: 16px;
+  border: 1px solid #30374b;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font: 900 23px serif;
+  color: #ffe1ac;
+}
+h3 {
+  font-size: 14px;
+  border-top: 1px solid #30384b;
+  margin: 16px 0 9px;
+  padding-top: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.chip {
+  border-radius: 4px;
+  background: #293651;
+  color: #c7dcff;
+  padding: 3px 7px;
+  font-size: 12px;
+}
+fieldset {
+  padding: 0;
+  border: none;
+  margin: 0;
+  min-width: 0;
+}
+.row {
+  gap: 8px;
+  margin: 8px 0;
+}
+.row:first-child {
+  margin-top: 0;
+}
+aside > .row:first-child {
+  margin-bottom: 17px;
+}
+.row > *:not(h2, label, .link) {
+  flex: 1;
+  min-width: 0;
+}
+button,
+input,
+select,
+a {
+  font: inherit;
+  font-size: 13px;
+  color: #e5edff;
+  background: #212a3e;
+  padding: 8px 6px;
+  white-space: nowrap;
+  border: 1px solid #384561;
+  border-radius: 7px;
+}
+input,
+select {
+  width: 100%;
+  background: #101724;
+}
+button,
+select,
+a {
+  cursor: pointer;
+}
+a {
+  text-decoration: none;
+  text-align: center;
+}
+.link {
+  background: none;
+  border: none;
+  color: #b6c6e6;
+  margin-left: auto;
+}
+button:hover:enabled,
+a:hover {
+  filter: brightness(1.22);
+  border-color: #dfbe8d;
+}
+button:disabled,
+select:disabled {
+  opacity: 0.47;
+  cursor: default;
+}
+.gold {
+  background: #efcd92;
+  font-weight: bold;
+  color: #372611;
+  border-color: #efcd92;
+}
+.red {
+  background: #57202e;
+  color: #ffbbb0;
+  border-color: #994458;
+}
+.blue {
+  background: #153867;
+  color: #a3dbff;
+  border-color: #385d98;
+}
+.full {
+  width: 100%;
+}
+.spells button {
+  font: 700 18px serif;
+  color: #ffdc9a;
+}
+.extras {
+  margin: 14px 0;
+}
+.extras > * {
+  font-size: 12px;
+  color: #dfc8a2;
+}
+.gifts {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.gifts button {
+  padding: 8px 4px;
+  font-size: 12px;
+  flex: auto;
+}
+.log {
+  color: #bfcbe4;
+  font-size: 12px;
+}
+.log div {
+  padding: 4px 0;
+}
+.log strong {
+  display: inline-block;
+  width: 80px;
+  color: #e9ca95;
+}
+.poll {
+  background: linear-gradient(160deg, #472235, #141b36, #112f54);
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.poll > div {
+  width: 80%;
+}
+.vote {
+  margin: 28px auto;
+}
+.vote b {
+  color: #ffe7ba;
+}
+progress {
+  display: block;
+  width: 100%;
+  accent-color: #ff705d;
+}
+.vote + .vote progress {
+  accent-color: #4faefb;
+}
+main.clean {
+  padding: 0;
+  min-height: 100dvh;
+  background: black;
+}
+main.clean section {
+  height: min(100dvh, 177.77vw);
+  border: 0;
+}
+@media (max-width: 750px) {
+  header {
+    padding: 10px;
+  }
+  .status {
+    font-size: 10px;
+  }
+  main {
+    flex-direction: column;
+  }
+  section {
+    height: min(80dvh, 164vw);
+  }
+  aside {
+    width: min(100%, 420px);
+    max-height: none;
+    padding: 14px;
+  }
+}

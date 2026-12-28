@@ -1,0 +1,13 @@
+*
+!go.mod
+!go.sum
+!cmd/prod/
+!internal/
+!migrations/
+**/*_test.go
+**/testdata
+internal/transport
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

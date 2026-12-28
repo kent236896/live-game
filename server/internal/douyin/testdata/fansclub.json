@@ -1,0 +1,11 @@
+[
+  {
+    "msg_id": "fans-10004",
+    "sec_openid": "openid_demo_user_1",
+    "avatar_url": "https://example.invalid/avatar.png",
+    "nickname": "脱敏观众",
+    "timestamp": 1649068964000,
+    "fansclub_reason_type": 2,
+    "fansclub_level": 1
+  }
+]
