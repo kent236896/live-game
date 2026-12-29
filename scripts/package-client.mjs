@@ -1,4 +1,4 @@
-// 生成独立的 Windows 生产客户端。用法：npm run package:client -- --server https://example.com --app arena
+// 生成独立的 Windows 生产客户端。用法：npm run package:client -- --server https://games.kaiwu.host --app arena
 import { build } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -9,7 +9,7 @@ const arg = (k) => {
   const i = process.argv.indexOf('--' + k)
   return i > 0 ? process.argv[i + 1] : ''
 }
-const server = arg('server')
+const server = process.argv.includes('--server') ? arg('server') : 'https://games.kaiwu.host'
 const app = arg('app') || 'arena'
 let url
 try {

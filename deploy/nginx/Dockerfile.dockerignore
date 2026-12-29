@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!admin-web/
+!deploy/nginx/default.conf
+**/node_modules
+**/dist
+**/.env*
+**/*.pem
+**/*.key
+**/*.pfx

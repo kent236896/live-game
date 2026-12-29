@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -53,7 +54,16 @@ func main() {
 		Hosts:   []string{"127.0.0.1:8788", "localhost:8788", "127.0.0.1:5174", "localhost:5174"},
 		Origins: []string{"http://127.0.0.1:5174", "http://localhost:5174"},
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	addr := "127.0.0.1:8788"
+	if host := os.Getenv("ADMIN_HTTPS_HOST"); host != "" {
+		if *memory || strings.ContainsAny(host, "/: \t\r\n") {
+			log.Fatal("ADMIN_HTTPS_HOST 仅允许数据库模式下的 HTTPS 域名")
+		}
+		addr = ":8788"
+		opt.Hosts = []string{host}
+		opt.Origins = []string{"https://" + host}
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if *memory {
 		opt.Repo = admin.NewMemoryRepo()
@@ -85,7 +95,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	srv := http.Server{Addr: "127.0.0.1:8788", Handler: svc.Routes(), ReadHeaderTimeout: 5 * time.Second,
+	srv := http.Server{Addr: addr, Handler: svc.Routes(), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() {
 		<-ctx.Done()
@@ -93,7 +103,7 @@ func main() {
 		defer cancel()
 		_ = srv.Shutdown(t)
 	}()
-	log.Println("管理接口 http://127.0.0.1:8788/admin/api")
+	log.Printf("管理接口监听 %s /admin/api", addr)
 	if err := srv.ListenAndServe(); err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

@@ -2,6 +2,10 @@
 
 运营后台是独立的 `admin-web` 前端和 `server/cmd/admin` 服务。主播工作台和 `npm run start:demo` 不受影响。
 
+## 云主机部署
+
+按 [Compose 部署说明](SELF_HOST.md) 构建并创建 owner。Nginx 提供 `/admin/` 静态页面并转发 `/admin/api/`，为会话 Cookie 添加 Secure 标志。Compose 通过 `ADMIN_HTTPS_HOST=games.kaiwu.host` 启用容器监听并限制 Host 和 Origin，禁止直接发布 8788 端口。编辑 `/etc/live-game/admin/users.json` 后使用 `sudo docker compose restart admin` 重载，所有会话失效。以下命令用于本地开发。
+
 ## 管理员
 
 后台没有默认账号。先生成密码摘要：

@@ -70,17 +70,41 @@ services:
     volumes:
       - /etc/live-game/keys:/run/keys:ro
 
-  caddy:
+  admin:
     <<: *common
-    image: caddy:2-alpine
-    mem_limit: 192m
-    depends_on: [game]
+    build:
+      context: ./server
+      target: admin
+    mem_limit: 320m
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment:
+      GOMAXPROCS: "2"
+      GOMEMLIMIT: 230MiB
+      ADMIN_HTTPS_HOST: games.kaiwu.host
+      ADMIN_USERS_FILE: /run/admin/users.json
+      MYSQL_ADDR: mysql:3306
+      MYSQL_DB: livegame
+      MYSQL_USER: livegame
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      REDIS_ADDR: redis:6379
+      REDIS_DB: "0"
+      REDIS_PASSWORD: ${CACHE_PASSWORD}
+    volumes:
+      - /etc/live-game/admin:/run/admin:ro
+
+  nginx:
+    <<: *common
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+    mem_limit: 128m
+    depends_on: [game, admin]
     ports: ["80:80", "443:443"]
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - certificates:/data
+      - ./deploy/certs:/etc/nginx/tls:ro
 
 volumes:
   mysql:
   redis:
-  certificates:

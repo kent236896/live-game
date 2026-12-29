@@ -39,7 +39,7 @@ npm.cmd ci
 git clone https://github.com/leadedge/Spout2.git ..\Spout2
 git -C ..\Spout2 checkout 2bd42d21cd1825b2fd61224d914c555e59545ab5
 .\scripts\build-spout.ps1 -SpoutRoot ..\Spout2
-npm.cmd run package:client -- --server https://example.com --app arena --spout-addon client-prod/native/build/Release/sender.node
+npm.cmd run package:client -- --server https://games.kaiwu.host --app arena --spout-addon client-prod/native/build/Release/sender.node
 ~~~
 
 将示例域名换成测试服务地址。省略 --spout-addon 只构建普通窗口版。启动后从已验证会话的 app_id 生成 mate_spout_{AppID}，禁止手动添加后缀。同机只启动一份同 AppID 的玩法。仅五行擂台有独立输出画布。

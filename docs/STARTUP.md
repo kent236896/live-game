@@ -4,6 +4,8 @@
 
 ## 先选启动方式
 
+**云主机部署**请按 [Nginx + Docker Compose 部署说明](SELF_HOST.md) 操作。证书放在 `deploy/certs/certificate.pem` 和 `deploy/certs/private.key`。管理后台 https://games.kaiwu.host/admin/ 与生产游戏服务共用 443。以下本机启动命令无需在云主机重复运行。
+
 | 目的 | 从哪里开始 | 是否访问抖音 |
 | --- | --- | --- |
 | 本机体验五行擂台 | 第 1、2 节，运行 `npm.cmd run start:demo` | 否 |
@@ -290,11 +292,11 @@ go run -buildvcs=false ./cmd/prod
 
 ### 9.4 Windows x64 打包与启动
 
-另开终端回到项目根目录。先按[接入说明第 3 节](INTEGRATION.md)准备 Visual Studio C++ 工具、Windows SDK、Python 和匹配版本的 Spout2 源码。下例假定源码在项目同级的 `Spout2` 目录。先将示例域名换成实际 HTTPS 服务根地址。打包会重建 `release/livegame-win-x64`，请提前移走需要保留的旧包。
+另开终端回到项目根目录。先按[接入说明第 3 节](INTEGRATION.md)准备 Visual Studio C++ 工具、Windows SDK、Python 和匹配版本的 Spout2 源码。下例假定源码在项目同级的 `Spout2` 目录。默认连接 https://games.kaiwu.host，其他环境可用 --server 指定根地址。打包会重建 `release/livegame-win-x64`，请提前移走需要保留的旧包。
 
 ~~~powershell
 .\scripts\build-spout.ps1 -SpoutRoot ..\Spout2
-npm.cmd run package:client -- --server https://example.com --app arena --spout-addon client-prod/native/build/Release/sender.node
+npm.cmd run package:client -- --server https://games.kaiwu.host --app arena --spout-addon client-prod/native/build/Release/sender.node
 ~~~
 
 只排查普通窗口登录时可跳过原生编译并省略 `--spout-addon` 及其参数。该包不输出 Spout。生产包由直播伴侣使用 `-token=` 参数拉起 `release/livegame-win-x64/livegame.exe`，直接双击会提示从直播伴侣启动。不要手工保存或分享启动令牌。

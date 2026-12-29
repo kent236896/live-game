@@ -11,3 +11,6 @@ dist/
 captures/
 release/
 reports/
+/deploy/certs/*
+!/deploy/certs/certificate.pem.example
+!/deploy/certs/private.key.example
