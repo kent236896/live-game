@@ -1,0 +1,86 @@
+name: live-game
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  mysql:
+    <<: *common
+    image: mysql:8.4
+    mem_limit: 1400m
+    command: [--innodb-buffer-pool-size=384M, --max-connections=60, --binlog-expire-logs-seconds=259200]
+    environment:
+      MYSQL_DATABASE: livegame
+      MYSQL_USER: livegame
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD}
+    volumes: [mysql:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -u livegame livegame -e "SELECT 1"']
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 30s
+
+  redis:
+    <<: *common
+    image: redis:7.4-alpine
+    mem_limit: 384m
+    environment:
+      REDIS_PASSWORD: ${CACHE_PASSWORD:?set CACHE_PASSWORD}
+    command: [sh, -ec, 'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --maxmemory 160mb --maxmemory-policy noeviction']
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  game:
+    <<: *common
+    build: ./server
+    mem_limit: 896m
+    stop_grace_period: 40s
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment:
+      GOMAXPROCS: "2"
+      GOMEMLIMIT: 640MiB
+      MYSQL_ADDR: mysql:3306
+      MYSQL_DB: livegame
+      MYSQL_USER: livegame
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      REDIS_ADDR: redis:6379
+      REDIS_DB: "0"
+      REDIS_PASSWORD: ${CACHE_PASSWORD}
+      LG_ALLOW_PLATFORM: "${LG_ALLOW_PLATFORM:-0}"
+      LG_CALLBACK_MODE: signature
+      LG_TRUST_PROXY: "1"
+      LG_CAPABILITIES: "${LG_CAPABILITIES:-comment}"
+      LG_TEAM_GROUPS: "${LG_TEAM_GROUPS:-}"
+      LG_FULFILLMENT_REPORT: "${LG_FULFILLMENT_REPORT:-0}"
+      DOUYIN_CREDENTIAL_MODE: self
+      DOUYIN_ENVIRONMENT: prod
+      DOUYIN_APP_IDS: ${APP_ID:?set APP_ID}
+      DOUYIN_SECRETS_FILE: /run/keys/app.json
+      DOUYIN_PUSH_SECRETS_FILE: /run/keys/push.json
+    volumes:
+      - /etc/live-game/keys:/run/keys:ro
+
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    mem_limit: 192m
+    depends_on: [game]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+volumes:
+  mysql:
+  redis:
+  certificates:

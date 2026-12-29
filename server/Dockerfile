@@ -6,7 +6,7 @@ RUN go mod download
 COPY cmd/prod ./cmd/prod
 COPY internal ./internal
 COPY migrations ./migrations
-RUN CGO_ENABLED=0 GOOS=linux go build -buildvcs=false -trimpath -ldflags="-s -w" -o /out/livegame ./cmd/prod
+RUN GOMAXPROCS=2 GOMEMLIMIT=1100MiB CGO_ENABLED=0 GOOS=linux go build -p 2 -buildvcs=false -trimpath -ldflags="-s -w" -o /out/livegame ./cmd/prod
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/livegame /livegame

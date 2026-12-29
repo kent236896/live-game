@@ -35,6 +35,7 @@ func main() {
 }
 
 func run() error {
+	initArena := flag.Bool("init-arena", false, "create the initial wuxing app and exit")
 	migrate := flag.String("migrate", "", "status | up | down")
 	version := flag.String("version", "", "version to roll back")
 	confirm := flag.Bool("backup-confirmed", false, "confirm a backup exists before rollback")
@@ -114,6 +115,12 @@ func run() error {
 	catalog, err := admin.NewCatalog(engines, admin.DefaultSpecs()...)
 	if err != nil {
 		return err
+	}
+	if *initArena {
+		if len(cred.AppIDs) != 1 {
+			return errors.New("初始化需要一个官方应用 ID")
+		}
+		return admin.InitArena(ctx, admin.NewMySQLRepo(db), catalog, cred.AppIDs[0])
 	}
 	rt := admin.NewRuntime(admin.NewMySQLRepo(db), catalog)
 	list, err := rt.Apps(ctx)

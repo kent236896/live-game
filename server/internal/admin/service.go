@@ -618,3 +618,15 @@ func (s *Service) ListAudits(ctx context.Context, alias string) ([]Audit, error)
 	err := s.repo.Tx(ctx, func(tx Tx) (err error) { out, err = tx.Audits(alias, 100); return })
 	return out, err
 }
+
+// InitArena 仅供部署命令使用，复用创建事务、默认草稿和审计，不启动后台或创建登录账号。
+func InitArena(ctx context.Context, repo Repo, catalog *Catalog, id string) error {
+	if id == "" {
+		return invalid("缺少官方应用标识")
+	}
+	s := &Service{repo: repo, catalog: catalog, now: time.Now}
+	_, err := s.CreateApp(ctx, User{Name: "bootstrap", Owner: true}, AppInput{
+		Alias: "arena", OfficialAppID: id, Game: "wuxing", Enabled: true,
+	})
+	return err
+}

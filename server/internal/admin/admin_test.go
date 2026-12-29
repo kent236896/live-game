@@ -467,3 +467,21 @@ func TestMigrationMatchesModels(t *testing.T) {
 		}
 	}
 }
+
+func TestInitArena(t *testing.T) {
+	repo := NewMemoryRepo()
+	catalog, err := NewCatalog(p.Registry{"wuxing": wuxing.Step, "poll": p.Vote}, DefaultSpecs()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := InitArena(bg, repo, catalog, "test1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := InitArena(bg, repo, catalog, "test2"); !errors.Is(err, ErrDuplicate) {
+		t.Fatal(err)
+	}
+	apps, err := NewRuntime(repo, catalog).Apps(bg)
+	if err != nil || len(apps) != 1 || !apps[0].Enabled || apps[0].OfficialAppID != "test1" {
+		t.Fatal(apps, err)
+	}
+}
