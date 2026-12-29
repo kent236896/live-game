@@ -1,5 +1,7 @@
 # 生产玩法服务镜像。构建上下文为 server 目录。
 FROM golang:1.24-alpine AS build
+ENV GOPROXY=https://goproxy.cn,direct
+ENV GOSUMDB=sum.golang.google.cn
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
