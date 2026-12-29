@@ -22,6 +22,28 @@ func enabledAppIDs(apps []admin.App) string {
 	return strings.Join(ids, ",")
 }
 
+func missingAppSecrets(apps []admin.App) string {
+	var aliases []string
+	for _, app := range apps {
+		if app.Enabled && app.OfficialAppID != "" && (app.AppSecret == "" || app.PushSecret == "") {
+			aliases = append(aliases, app.Alias)
+		}
+	}
+	return strings.Join(aliases, ",")
+}
+
+func adminAppSecrets(apps []admin.App) (map[string]string, map[string]string) {
+	appSecrets, pushSecrets := map[string]string{}, map[string]string{}
+	for _, app := range apps {
+		if !app.Enabled || app.OfficialAppID == "" {
+			continue
+		}
+		appSecrets[app.OfficialAppID] = app.AppSecret
+		pushSecrets[app.OfficialAppID] = app.PushSecret
+	}
+	return appSecrets, pushSecrets
+}
+
 func standbyHandler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/healthz" && r.Method == http.MethodGet {
 		w.WriteHeader(http.StatusOK)

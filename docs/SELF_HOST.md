@@ -31,7 +31,7 @@ Nginx 只读挂载整个目录。缺少证书或私钥不匹配时 HTTPS 入口�
 
 ## 2. 首次配置和启动
 
-以下命令均在仓库根目录执行。configure.py 只用于新安装，仅生成数据库、Redis 密码和运行开关，创建 /etc/live-game/keys 目录。根目录 .env 无需 APP_ID。不要输出完整 Compose 配置。已有配置请保留。
+以下命令均在仓库根目录执行。configure.py 只用于新安装，仅生成数据库、Redis 密码和运行开关。根目录 .env 无需 APP_ID。不要输出完整 Compose 配置。已有配置请保留。
 
 ~~~bash
 sudo python3 deploy/configure.py
@@ -52,14 +52,11 @@ create-admin.py 使用 admin 镜像生成 bcrypt 摘要，账号为 owner，密�
 
 ### 在后台绑定应用
 
-用 owner 登录 https://games.kaiwu.host/admin/ ，新建应用，别名填 arena，选择五行擂台（wuxing），填写官方 AppID 并启用。已有应用直接编辑。密钥引用可留空，该字段仅用于环境变量引用，不能填写明文密钥。
+用 owner 登录 https://games.kaiwu.host/admin/ ，新建应用，别名填 arena，填写官方 AppID、AppSecret 和推送签名密钥并启用。已有应用直接编辑补齐密钥。页面不会回显已保存的密钥，编辑时留空表示保持原值。
 
-Compose 通过 LG_APP_SOURCE=admin 在 game 启动时读取所有已启用且有官方 AppID 的后台应用。旧 .env 的 APP_ID 已忽略。LG_ALLOW_PLATFORM=0 或没有绑定应用时，game 进入待命，/healthz 返回 200，/readyz 和业务请求返回 503，后台可用。
-
-下面的脚本按别名从 MySQL 读取官方 AppID，交互录入 AppSecret 和推送签名密钥，更新 /etc/live-game/keys 下的 app.json、push.json，保留其他应用。已有匹配密钥的应用跳过录入。每个启用并绑定的应用都要有两份密钥，缺少任何一份会导致 game 启动失败。可先停用尚未配置完成的应用。
+Compose 通过 LG_APP_SOURCE=admin 在 game 启动时读取所有已启用且有官方 AppID 的后台应用，并从数据库加载对应密钥。旧 .env 的 APP_ID 已忽略。原先写在 /etc/live-game/keys 的密钥不会自动导入，需要在后台重新填写。LG_ALLOW_PLATFORM=0、没有绑定应用，或已启用应用尚未配齐密钥时，game 进入待命，/healthz 返回 200，/readyz 和业务请求返回 503，后台可用。可先停用尚未配置完成的应用。
 
 ~~~bash
-sudo python3 deploy/app-secrets.py arena
 sudoedit .env
 ~~~
 
@@ -98,7 +95,7 @@ npm.cmd run package:client -- --app arena --spout-addon client-prod/native/build
 
 在无活动对局时操作。先保存 .env、/etc/live-game、证书和旧版本号。旧版首次切换时，在拉取新代码前执行 `sudo docker compose stop caddy`，再执行 `sudo docker compose rm -f caddy` 释放端口，保留原证书卷。之后更新无需这两条命令。
 
-拉取后按第 1 节安装证书，保留原有数据库和平台配置。首次增加后台时在 admin 构建完成后执行一次 `sudo python3 deploy/create-admin.py`。已配置管理员时跳过。保留原有密钥文件，检查所有启用的应用是否配齐密钥。不要重新运行 configure.py。
+拉取后按第 1 节安装证书，保留原有数据库和平台配置。首次增加后台时在 admin 构建完成后执行一次 `sudo python3 deploy/create-admin.py`。已配置管理员时跳过。迁移到 0004 后，在后台为每个启用应用重新填写 AppSecret 和推送签名密钥。不要重新运行 configure.py。
 
 ~~~bash
 git pull --ff-only

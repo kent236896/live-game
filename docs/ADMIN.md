@@ -4,7 +4,7 @@
 
 ## 云主机部署
 
-按 [Compose 部署说明](SELF_HOST.md) 构建并创建 owner。Nginx 提供 `/admin/` 静态页面并转发 `/admin/api/`，为会话 Cookie 添加 Secure 标志。Compose 通过 `ADMIN_HTTPS_HOST=games.kaiwu.host` 启用容器监听并限制 Host 和 Origin，禁止直接发布 8788 端口。编辑 `/etc/live-game/admin/users.json` 后使用 `sudo docker compose restart admin` 重载，所有会话失效。Compose 版由 owner 在应用管理中保存官方 AppID。服务端按应用别名运行 `sudo python3 deploy/app-secrets.py arena` 配置密钥。更改绑定后重启 game，详见部署说明。以下命令用于本地开发。
+按 [Compose 部署说明](SELF_HOST.md) 构建并创建 owner。Nginx 提供 `/admin/` 静态页面并转发 `/admin/api/`，为会话 Cookie 添加 Secure 标志。Compose 通过 `ADMIN_HTTPS_HOST=games.kaiwu.host` 启用容器监听并限制 Host 和 Origin，禁止直接发布 8788 端口。编辑 `/etc/live-game/admin/users.json` 后使用 `sudo docker compose restart admin` 重载，所有会话失效。Compose 版由 owner 在应用管理中保存官方 AppID、AppSecret 和推送签名密钥。接口只返回密钥配置状态，不回显原文。更改绑定或密钥后重启 game，详见部署说明。以下命令用于本地开发。
 
 ## 管理员
 
@@ -27,7 +27,7 @@ $pw = Read-Host '管理员密码' -AsSecureString
 
 | 角色 | 权限 |
 | --- | --- |
-| owner | 全部应用，可新建应用、修改官方应用标识和密钥引用 |
+| owner | 全部应用，可新建应用、修改官方应用标识和密钥 |
 | editor | 指定应用的启停、配置草稿与发布、履约异常处理 |
 | viewer | 指定应用只读 |
 
@@ -48,9 +48,9 @@ npm.cmd run admin:dev
 
 ## 应用与配置
 
-- 应用别名和玩法创建后不可修改。多个应用可以共用同一个已注册玩法，数据按应用别名隔离。
-- 玩法只能从服务端 Go Registry 中选择。新增玩法需要在 Registry 注册，并按需在 `admin.DefaultSpecs` 中声明可配置项。
-- 密钥引用格式为 `env:LG_SECRET_NAME`。接口只返回未配置、已配置或引用缺失。
+- 应用别名创建后不可修改。后台新建应用默认使用五行擂台，页面不再选择玩法。多个应用的数据按应用别名隔离。
+- 玩法仍由服务端 Go Registry 注册。新增玩法需要在 Registry 注册，并按需在 `admin.DefaultSpecs` 中声明可配置项。
+- owner 在创建或编辑应用时填写 AppSecret 和推送签名密钥。编辑时留空表示保持原值。接口只返回未配置、已配置或未配齐。
 - 礼物映射和规则配置作为同一份声明式配置管理，支持草稿、发布、历史和回滚。回滚会生成一个新版本。
 - 发布和回滚都校验预期版本，并发操作只有一个成功。
 

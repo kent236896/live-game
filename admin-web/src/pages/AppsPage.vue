@@ -1,50 +1,59 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { api, appPath, message, time, type AdminApp, type Audit, type GameSpec, type Listing } from '../api'
+import { api, appPath, message, time, type AdminApp, type Audit, type Listing } from '../api'
 
-const props = defineProps<{ apps: AdminApp[]; games: GameSpec[]; owner: boolean }>()
+const props = defineProps<{ apps: AdminApp[]; owner: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const open = ref(false)
 const editing = ref<AdminApp | null>(null)
 const saving = ref(false)
-const form = reactive({ alias: '', official_app_id: '', game: '', enabled: true, secret_ref: '', clearSecret: false })
+const form = reactive({ alias: '', official_app_id: '', enabled: true, app_secret: '', push_secret: '' })
 const audits = ref<Audit[]>([])
 const auditApp = ref('')
 
-const secretLabel = { unset: '未配置', configured: '已配置', missing: '引用缺失' } as const
+const secretLabel = { unset: '未配置', configured: '已配置', missing: '未配齐' } as const
 const secretType = { unset: 'info', configured: 'success', missing: 'warning' } as const
-const gameLabel = (name: string) => props.games.find((g) => g.name === name)?.label ?? name
 
 function show(app?: AdminApp) {
   editing.value = app ?? null
   Object.assign(form, {
     alias: app?.alias ?? '',
     official_app_id: app?.official_app_id ?? '',
-    game: app?.game ?? props.games[0]?.name ?? '',
     enabled: app?.enabled ?? true,
-    secret_ref: '',
-    clearSecret: false,
+    app_secret: '',
+    push_secret: '',
   })
   open.value = true
 }
 
 async function save() {
+  const alias = form.alias.trim()
+  const official = form.official_app_id.trim()
+  const appSecret = form.app_secret.trim()
+  const pushSecret = form.push_secret.trim()
+  if (props.owner && official && !editing.value && (!appSecret || !pushSecret)) {
+    ElMessage.error('绑定官方 AppID 时需要同时填写 AppSecret 和推送签名密钥')
+    return
+  }
+  if (props.owner && ((appSecret && !pushSecret && (!editing.value || editing.value.secret_status === 'unset')) || (!appSecret && pushSecret && (!editing.value || editing.value.secret_status === 'unset')))) {
+    ElMessage.error('AppSecret 和推送签名密钥需要同时填写')
+    return
+  }
   saving.value = true
   const body: Record<string, unknown> = {
-    alias: form.alias.trim(),
-    official_app_id: form.official_app_id.trim(),
-    game: form.game,
+    alias,
+    official_app_id: official,
     enabled: form.enabled,
   }
-  if (form.clearSecret) body.secret_ref = ''
-  else if (form.secret_ref.trim()) body.secret_ref = form.secret_ref.trim()
+  if (props.owner && appSecret) body.app_secret = appSecret
+  if (props.owner && pushSecret) body.push_secret = pushSecret
   try {
     if (editing.value) await api(appPath(editing.value.alias), 'PUT', { ...body, revision: editing.value.revision })
     else await api('/apps', 'POST', body)
     open.value = false
-    ElMessage.success('已保存')
+    ElMessage.success('已保存，重启 game 后生效')
     emit('changed')
   } catch (e) {
     ElMessage.error(message(e))
@@ -80,15 +89,12 @@ async function showAudits(app: AdminApp) {
           <span v-else class="muted">未绑定</span>
         </template>
       </el-table-column>
-      <el-table-column label="玩法" min-width="110">
-        <template #default="{ row }">{{ gameLabel(row.game) }}</template>
-      </el-table-column>
       <el-table-column label="状态" width="80">
         <template #default="{ row }">
           <el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="环境变量引用" width="130">
+      <el-table-column label="密钥" width="100">
         <template #default="{ row }">
           <el-tag :type="secretType[row.secret_status as AdminApp['secret_status']]">
             {{ secretLabel[row.secret_status as AdminApp['secret_status']] }}
@@ -110,33 +116,37 @@ async function showAudits(app: AdminApp) {
     </el-table>
   </section>
 
-  <el-dialog v-model="open" :title="editing ? '编辑应用' : '新建应用'" width="460px">
-    <el-form label-width="110px">
+  <el-dialog v-model="open" :title="editing ? '编辑应用' : '新建应用'" width="520px">
+    <el-form label-width="130px">
       <el-form-item label="应用别名">
         <el-input v-model="form.alias" :disabled="!!editing" placeholder="小写字母、数字、_ 或 -" />
       </el-form-item>
       <el-form-item label="官方 AppID">
         <el-input v-model="form.official_app_id" :disabled="!owner" placeholder="填写抖音开放平台 AppID" />
       </el-form-item>
-      <el-form-item label="玩法">
-        <el-select v-model="form.game" :disabled="!!editing">
-          <el-option v-for="g in games" :key="g.name" :label="g.label" :value="g.name" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="生产部署">
-        <span>Compose 版在游戏服务启动时读取已启用且填写了官方 AppID 的应用。请在服务器配置签名密钥和 AppSecret，修改绑定后重启 game。</span>
-      </el-form-item>
       <el-form-item label="启用">
         <el-switch v-model="form.enabled" />
       </el-form-item>
-      <el-form-item v-if="owner" label="密钥引用">
+      <el-form-item v-if="owner" label="AppSecret">
         <el-input
-          v-model="form.secret_ref"
-          :disabled="form.clearSecret"
-          :placeholder="editing ? '留空则保持不变' : 'env:LG_SECRET_NAME'"
-          autocomplete="off"
+          v-model="form.app_secret"
+          type="password"
+          show-password
+          :placeholder="editing ? '留空则保持不变' : '填写开放平台 AppSecret'"
+          autocomplete="new-password"
         />
-        <el-checkbox v-if="editing && editing.secret_status !== 'unset'" v-model="form.clearSecret">清除密钥引用</el-checkbox>
+      </el-form-item>
+      <el-form-item v-if="owner" label="推送签名密钥">
+        <el-input
+          v-model="form.push_secret"
+          type="password"
+          show-password
+          :placeholder="editing ? '留空则保持不变' : '填写回调推送签名密钥'"
+          autocomplete="new-password"
+        />
+      </el-form-item>
+      <el-form-item label="生效说明">
+        <span>密钥只写入数据库，页面不会回显。保存后请重启 game。已启用并绑定官方 AppID 的应用必须配齐两份密钥。</span>
       </el-form-item>
     </el-form>
     <template #footer>

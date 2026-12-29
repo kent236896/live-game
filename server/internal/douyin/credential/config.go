@@ -89,6 +89,11 @@ func LoadConfig(lookup func(string) string) (Config, error) {
 	}
 	raw := map[string]string{}
 	switch {
+	case lookup("LG_APP_SOURCE") == "admin":
+		if file != "" || inline != "" {
+			return Config{}, fmt.Errorf("%w: 后台托管密钥时不要再配置密钥文件", ErrConfig)
+		}
+		return c, nil
 	case file != "" && inline != "":
 		return Config{}, fmt.Errorf("%w: 密钥来源只能选一种", ErrConfig)
 	case file != "":
@@ -115,6 +120,21 @@ func LoadConfig(lookup func(string) string) (Config, error) {
 		c.secrets[k] = NewSecret(raw[k.AppID])
 	}
 	return c, nil
+}
+
+// SetAppSecrets 用后台保存的 AppSecret 覆盖自管模式密钥。
+func (c *Config) SetAppSecrets(raw map[string]string) error {
+	if c.Mode != ModeSelf {
+		return nil
+	}
+	c.secrets = staticSecrets{}
+	for _, k := range c.Keys() {
+		if raw[k.AppID] == "" {
+			return fmt.Errorf("%w: 缺少应用密钥", ErrConfig)
+		}
+		c.secrets[k] = NewSecret(raw[k.AppID])
+	}
+	return nil
 }
 
 // NewProvider 按模式构造凭据提供者。托管模式不会使用 upstream 和 rdb。

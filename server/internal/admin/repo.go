@@ -147,7 +147,10 @@ type MySQLRepo struct{ db *gorm.DB }
 
 func NewMySQLRepo(db *gorm.DB) *MySQLRepo { return &MySQLRepo{db} }
 
-func (r *MySQLRepo) Ready() bool { return r.db.Migrator().HasTable(&App{}) }
+func (r *MySQLRepo) Ready() bool {
+	m := r.db.Migrator()
+	return m.HasTable(&App{}) && m.HasColumn(&App{}, "AppSecret") && m.HasColumn(&App{}, "PushSecret")
+}
 
 func (r *MySQLRepo) Tx(ctx context.Context, fn func(Tx) error) error {
 	err := r.db.WithContext(ctx).Transaction(func(db *gorm.DB) error { return fn(&sqlTx{db}) })

@@ -19,6 +19,21 @@ func TestEnabledAppIDs(t *testing.T) {
 	}
 }
 
+func TestMissingAppSecrets(t *testing.T) {
+	apps := []admin.App{
+		{Alias: "arena", Enabled: true, OfficialAppID: "one", AppSecret: "a", PushSecret: "p"},
+		{Alias: "beta", Enabled: true, OfficialAppID: "two"},
+		{Alias: "off", Enabled: false, OfficialAppID: "three"},
+	}
+	if missingAppSecrets(apps) != "beta" {
+		t.Fatal("只应提示已启用且缺少密钥的应用别名")
+	}
+	appSecrets, pushSecrets := adminAppSecrets(apps)
+	if appSecrets["one"] != "a" || pushSecrets["one"] != "p" || appSecrets["two"] != "" || appSecrets["three"] != "" {
+		t.Fatal("应按官方应用标识收集已启用应用的密钥")
+	}
+}
+
 func TestStandby(t *testing.T) {
 	for _, tc := range []struct {
 		method, path string

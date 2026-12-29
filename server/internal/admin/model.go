@@ -30,6 +30,8 @@ type App struct {
 	Game          string `gorm:"size:32"`
 	Enabled       bool
 	SecretRef     string `gorm:"size:96"`
+	AppSecret     string `gorm:"size:128" json:"-"`
+	PushSecret    string `gorm:"size:128" json:"-"`
 	Revision      int64
 	Published     int64
 	CreatedAt     int64 `gorm:"autoCreateTime:false"`

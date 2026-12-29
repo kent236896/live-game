@@ -37,7 +37,7 @@ DOUYIN_CLOUD_SERVICE_ID=service_example
 
 适用于自建服务器。服务端通过官方 SDK 的 `V2Token` 调用 `POST https://developer.toutiao.com/api/apps/v2/token`，`grant_type=client_credential`。见 [接口调用凭证](https://developer.open-douyin.com/docs/resource/zh-CN/interaction/develop/server/interface-request-credential/)。
 
-推荐用挂载的密钥文件，多应用必须使用这种方式：
+Compose 后台托管时设置 `LG_APP_SOURCE=admin`，由运营后台写入数据库中的 AppSecret，不要再配置 `DOUYIN_SECRETS_FILE`。其他自建环境推荐用挂载的密钥文件，多应用必须使用这种方式：
 
 ~~~dotenv
 DOUYIN_CREDENTIAL_MODE=self

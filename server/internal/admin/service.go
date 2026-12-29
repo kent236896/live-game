@@ -95,7 +95,12 @@ func (s *Service) record(ctx context.Context, actor, action, app, target, outcom
 
 func (s *Service) view(u User, a App) AppView {
 	status := "unset"
-	if a.SecretRef != "" {
+	switch {
+	case a.AppSecret != "" && a.PushSecret != "":
+		status = "configured"
+	case a.AppSecret != "" || a.PushSecret != "":
+		status = "missing"
+	case a.SecretRef != "":
 		status = "missing"
 		if s.secret(a.SecretRef) {
 			status = "configured"
@@ -131,7 +136,28 @@ type AppInput struct {
 	Game          string  `json:"game"`
 	Enabled       bool    `json:"enabled"`
 	SecretRef     *string `json:"secret_ref"`
+	AppSecret     *string `json:"app_secret"`
+	PushSecret    *string `json:"push_secret"`
 	Revision      int64   `json:"revision"`
+}
+
+func validSecret(v string) bool {
+	if v == "" || len(v) > 128 {
+		return false
+	}
+	for i := 0; i < len(v); i++ {
+		if v[i] < 33 || v[i] > 126 {
+			return false
+		}
+	}
+	return true
+}
+
+func secretValue(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return strings.TrimSpace(*p)
 }
 
 func validateApp(in AppInput) error {
@@ -140,6 +166,12 @@ func validateApp(in AppInput) error {
 	}
 	if in.SecretRef != nil && *in.SecretRef != "" && !secretRefRe.MatchString(*in.SecretRef) {
 		return invalid("密钥引用须为 env:LG_SECRET_ 开头的大写名称")
+	}
+	if v := secretValue(in.AppSecret); in.AppSecret != nil && v != "" && !validSecret(v) {
+		return invalid("AppSecret 无效")
+	}
+	if v := secretValue(in.PushSecret); in.PushSecret != nil && v != "" && !validSecret(v) {
+		return invalid("推送签名密钥无效")
 	}
 	return nil
 }
@@ -150,6 +182,9 @@ func (s *Service) CreateApp(ctx context.Context, u User, in AppInput) (AppView, 
 	}
 	if !p.ID.MatchString(in.Alias) {
 		return AppView{}, invalid("应用别名只允许小写字母、数字、下划线和短横线")
+	}
+	if in.Game == "" {
+		in.Game = "wuxing"
 	}
 	spec, ok := s.catalog.Spec(in.Game)
 	if !ok {
@@ -162,6 +197,10 @@ func (s *Service) CreateApp(ctx context.Context, u User, in AppInput) (AppView, 
 	a := App{Alias: in.Alias, OfficialAppID: in.OfficialAppID, Game: in.Game, Enabled: in.Enabled, Revision: 1, CreatedAt: now, UpdatedAt: now}
 	if in.SecretRef != nil {
 		a.SecretRef = *in.SecretRef
+	}
+	a.AppSecret, a.PushSecret = secretValue(in.AppSecret), secretValue(in.PushSecret)
+	if (a.AppSecret == "") != (a.PushSecret == "") {
+		return AppView{}, invalid("AppSecret 和推送签名密钥需要同时填写")
 	}
 	body, _ := json.Marshal(spec.Default())
 	err := s.repo.Tx(ctx, func(tx Tx) error {
@@ -212,7 +251,7 @@ func (s *Service) UpdateApp(ctx context.Context, u User, alias string, in AppInp
 		if a.Revision != in.Revision {
 			return ErrConflict
 		}
-		if !u.Owner && (in.OfficialAppID != a.OfficialAppID || in.SecretRef != nil) {
+		if !u.Owner && (in.OfficialAppID != a.OfficialAppID || in.SecretRef != nil || in.AppSecret != nil || in.PushSecret != nil) {
 			return ErrForbidden
 		}
 		if in.OfficialAppID != "" {
@@ -235,7 +274,18 @@ func (s *Service) UpdateApp(ctx context.Context, u User, alias string, in AppInp
 			a.SecretRef = *in.SecretRef
 			changes = append(changes, "secret_ref")
 		}
+		if v := secretValue(in.AppSecret); in.AppSecret != nil && v != "" && v != a.AppSecret {
+			a.AppSecret = v
+			changes = append(changes, "app_secret")
+		}
+		if v := secretValue(in.PushSecret); in.PushSecret != nil && v != "" && v != a.PushSecret {
+			a.PushSecret = v
+			changes = append(changes, "push_secret")
+		}
 		a.OfficialAppID, a.Enabled = in.OfficialAppID, in.Enabled
+		if (a.AppSecret == "") != (a.PushSecret == "") {
+			return invalid("AppSecret 和推送签名密钥需要同时填写")
+		}
 		a.Revision++
 		a.UpdatedAt = s.ms()
 		if err := tx.UpdateApp(a); err != nil {

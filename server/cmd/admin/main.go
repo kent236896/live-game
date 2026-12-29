@@ -84,7 +84,7 @@ func main() {
 		db, _ := store.MySQL()
 		repo := admin.NewMySQLRepo(db)
 		if !repo.Ready() {
-			log.Fatal("缺少后台表，请先运行 npm run db:update")
+			log.Fatal("缺少后台表或应用密钥字段，请先运行迁移")
 		}
 		opt.Repo, opt.Rooms = repo, store
 		if fr, err := fulfillment.NewMySQLRepo(store); err == nil && fr.Ready() {

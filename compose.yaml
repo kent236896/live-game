@@ -65,10 +65,6 @@ services:
       DOUYIN_CREDENTIAL_MODE: self
       DOUYIN_ENVIRONMENT: prod
       LG_APP_SOURCE: admin
-      DOUYIN_SECRETS_FILE: /run/keys/app.json
-      DOUYIN_PUSH_SECRETS_FILE: /run/keys/push.json
-    volumes:
-      - /etc/live-game/keys:/run/keys:ro
 
   admin:
     <<: *common

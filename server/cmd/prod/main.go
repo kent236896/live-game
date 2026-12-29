@@ -111,6 +111,9 @@ func run() error {
 		if ids == "" {
 			return standby(ctx, "请在运营后台填写官方 AppID、启用应用并重启 game")
 		}
+		if missing := missingAppSecrets(list); missing != "" {
+			return standby(ctx, "请在运营后台为应用 "+missing+" 填写 AppSecret 和推送签名密钥，然后重启 game")
+		}
 		lookup = func(name string) string {
 			if name == "DOUYIN_APP_IDS" {
 				return ids
@@ -136,9 +139,25 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	pushSecrets, err := loadPushSecrets(os.Getenv("DOUYIN_PUSH_SECRETS_FILE"), cred.AppIDs, mode)
-	if err != nil {
-		return err
+	var pushSecrets map[string]string
+	if fromAdmin {
+		appSecrets, secrets := adminAppSecrets(list)
+		if err := cred.SetAppSecrets(appSecrets); err != nil {
+			return err
+		}
+		pushSecrets = secrets
+		if mode == prod.CallbackSignature {
+			for _, id := range cred.AppIDs {
+				if pushSecrets[id] == "" {
+					return errors.New("缺少应用的推送密钥")
+				}
+			}
+		}
+	} else {
+		pushSecrets, err = loadPushSecrets(os.Getenv("DOUYIN_PUSH_SECRETS_FILE"), cred.AppIDs, mode)
+		if err != nil {
+			return err
+		}
 	}
 
 	if *initArena {
@@ -184,8 +203,8 @@ func run() error {
 	var teams *prod.TeamQueue
 	if raw := os.Getenv("LG_TEAM_GROUPS"); raw != "" {
 		groups := map[string]prod.Groups{}
-		if json.Unmarshal([]byte(raw), &groups) != nil || len(groups) == 0 || os.Getenv("DOUYIN_PUSH_SECRETS_FILE") == "" {
-			return errors.New("请配置有效 LG_TEAM_GROUPS 与回调签名密钥文件")
+		if json.Unmarshal([]byte(raw), &groups) != nil || len(groups) == 0 || (!fromAdmin && os.Getenv("DOUYIN_PUSH_SECRETS_FILE") == "") {
+			return errors.New("请配置有效 LG_TEAM_GROUPS 与回调签名密钥")
 		}
 		for alias, g := range groups {
 			found := false

@@ -155,6 +155,8 @@ func TestAuthAndAuthorization(t *testing.T) {
 	ed.do("PUT", "/apps/alpha", AppInput{OfficialAppID: "ttX", Enabled: true, Revision: alpha.Revision}, 403, nil)
 	ref := "env:LG_SECRET_ALPHA"
 	ed.do("PUT", "/apps/alpha", AppInput{OfficialAppID: "ttA", Enabled: true, SecretRef: &ref, Revision: alpha.Revision}, 403, nil)
+	secret := "app-secret-alpha"
+	ed.do("PUT", "/apps/alpha", AppInput{OfficialAppID: "ttA", Enabled: true, AppSecret: &secret, Revision: alpha.Revision}, 403, nil)
 	ed.do("PUT", "/apps/alpha", AppInput{OfficialAppID: "ttA", Enabled: false, Revision: alpha.Revision}, 200, nil)
 
 	cfg := vw.config("alpha")
@@ -224,25 +226,41 @@ func TestNameCollisions(t *testing.T) {
 func TestSecretStatusOnly(t *testing.T) {
 	f := newFixture(t)
 	root := f.login("root")
-	ref := "env:LG_SECRET_ALPHA"
-	w := root.raw("POST", "/apps", AppInput{Alias: "alpha", Game: "wuxing", SecretRef: &ref})
-	if w.Code != 200 || strings.Contains(w.Body.String(), "LG_SECRET") || !strings.Contains(w.Body.String(), `"secret_status":"configured"`) {
-		t.Fatal("只应返回密钥配置状态")
+	appSecret, pushSecret := "app-secret-alpha", "push-secret-alpha"
+	w := root.raw("POST", "/apps", AppInput{Alias: "alpha", OfficialAppID: "ttA", AppSecret: &appSecret, PushSecret: &pushSecret, Enabled: true})
+	if w.Code != 200 || strings.Contains(w.Body.String(), appSecret) || strings.Contains(w.Body.String(), pushSecret) ||
+		!strings.Contains(w.Body.String(), `"secret_status":"configured"`) || !strings.Contains(w.Body.String(), `"game":"wuxing"`) {
+		t.Fatal("只应返回密钥配置状态，且默认五行擂台")
 	}
 	var v AppView
 	_ = json.Unmarshal(w.Body.Bytes(), &v)
-	missing := "env:LG_SECRET_OTHER"
-	root.do("PUT", "/apps/alpha", AppInput{SecretRef: &missing, Revision: v.Revision}, 200, &v)
-	if v.SecretStatus != "missing" {
-		t.Fatal("缺失密钥应显示 missing")
+	keep := ""
+	root.do("PUT", "/apps/alpha", AppInput{OfficialAppID: "ttA", Enabled: true, AppSecret: &keep, Revision: v.Revision}, 200, &v)
+	if v.SecretStatus != "configured" {
+		t.Fatal("留空应保持已保存密钥")
 	}
-	for _, bad := range []string{"env:MYSQL_PASSWORD", "plaintext-secret"} {
-		root.do("PUT", "/apps/alpha", AppInput{SecretRef: &bad, Revision: v.Revision}, 400, nil)
+	listed := root.raw("GET", "/apps", nil)
+	if strings.Contains(listed.Body.String(), appSecret) || strings.Contains(listed.Body.String(), pushSecret) {
+		t.Fatal("列表不应返回密钥")
+	}
+	only := "app-secret-only"
+	root.do("POST", "/apps", AppInput{Alias: "partial", AppSecret: &only}, 400, nil)
+	next := "app-secret-next"
+	root.do("PUT", "/apps/alpha", AppInput{OfficialAppID: "ttA", Enabled: true, AppSecret: &next, Revision: v.Revision}, 200, &v)
+	if v.SecretStatus != "configured" {
+		t.Fatal("已配齐后可单独更换 AppSecret")
+	}
+	for _, bad := range []string{"has space", "tab\there"} {
+		root.do("PUT", "/apps/alpha", AppInput{OfficialAppID: "ttA", Enabled: true, AppSecret: &bad, PushSecret: &pushSecret, Revision: v.Revision}, 400, nil)
 	}
 	audits, _ := f.svc.ListAudits(bg, "alpha")
 	b, _ := json.Marshal(audits)
-	if strings.Contains(string(b), "LG_SECRET") {
-		t.Fatal("审计不应包含密钥引用")
+	if strings.Contains(string(b), appSecret) || strings.Contains(string(b), pushSecret) || strings.Contains(string(b), next) {
+		t.Fatal("审计不应包含密钥")
+	}
+	saved, err := f.svc.app(bg, "alpha")
+	if err != nil || saved.AppSecret != next || saved.PushSecret != pushSecret {
+		t.Fatal("密钥应写入存储")
 	}
 }
 
@@ -448,7 +466,11 @@ func TestMigrationMatchesModels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sql := string(raw)
+	alter, err := os.ReadFile("../../migrations/0004_app_secrets.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sql, extra := string(raw), string(alter)
 	for _, m := range []any{&App{}, &Draft{}, &Release{}, &Audit{}} {
 		s, err := schema.Parse(m, &sync.Map{}, schema.NamingStrategy{})
 		if err != nil {
@@ -461,7 +483,7 @@ func TestMigrationMatchesModels(t *testing.T) {
 		body := sql[i:]
 		body = body[:strings.Index(body, ";")]
 		for _, fd := range s.Fields {
-			if !strings.Contains(body, "\n  "+fd.DBName+" ") || fd.AutoCreateTime != 0 || fd.AutoUpdateTime != 0 {
+			if (!strings.Contains(body, "\n  "+fd.DBName+" ") && !strings.Contains(extra, "ADD COLUMN "+fd.DBName+" ")) || fd.AutoCreateTime != 0 || fd.AutoUpdateTime != 0 {
 				t.Fatalf("%s.%s 不匹配", s.Table, fd.DBName)
 			}
 		}

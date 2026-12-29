@@ -87,13 +87,14 @@
 | `DOUYIN_CREDENTIAL_MODE` 等 | 见 [DOUYIN_CREDENTIALS.md](DOUYIN_CREDENTIALS.md) |
 | `LG_CAPABILITIES` | `comment,like,gift,follow` 中已开通的能力 |
 | `LG_CALLBACK_MODE` | `signature`（默认）或 `cloud`。`cloud` 只能配合 `managed` |
-| `DOUYIN_PUSH_SECRETS_FILE` | 签名模式下 `app_id -> 推送密钥` 的 JSON 文件 |
+| `DOUYIN_PUSH_SECRETS_FILE` | 非后台托管时，签名模式下 `app_id -> 推送密钥` 的 JSON 文件 |
+| `LG_APP_SOURCE` | 为 `admin` 时从后台表读取已启用应用和密钥，不再使用密钥文件 |
 | `LG_FULFILLMENT_REPORT` | 为 `1` 时向平台上报履约，默认关闭 |
 | `LG_TRUST_PROXY` | 为 `1` 时使用 `X-Forwarded-For` 的最后一项作为客户端 IP |
 | `LG_LISTEN` | 默认 `:8000` |
 | `LG_DRAIN_DELAY` | 默认 `3s` |
 
-应用来自后台表中已启用、且官方应用标识在 `DOUYIN_APP_IDS` 内的记录。新增应用需要重启服务。
+应用来自后台表中已启用、且官方应用标识在 `DOUYIN_APP_IDS` 内的记录。`LG_APP_SOURCE=admin` 时，AppSecret 和推送签名密钥也从后台表读取。新增应用或更换密钥需要重启服务。
 
 使用 `cloud` 回调模式时，外网授权路径只开放 `/v1/`，不要开放 `/douyin/`。
 

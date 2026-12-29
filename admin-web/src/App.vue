@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { api, message, setExpiredHandler, setSession, type AdminApp, type GameSpec, type Listing, type Me } from './api'
+import { api, message, setExpiredHandler, setSession, type AdminApp, type Listing, type Me } from './api'
 import AppsPage from './pages/AppsPage.vue'
 import RoomsPage from './pages/RoomsPage.vue'
 import GiftsPage from './pages/GiftsPage.vue'
@@ -19,7 +19,6 @@ const me = ref<Me | null>(null)
 const ready = ref(false)
 const page = ref<PageKey>('apps')
 const apps = ref<AdminApp[]>([])
-const games = ref<GameSpec[]>([])
 const selected = ref('')
 const login = ref({ name: '', password: '' })
 const busy = ref(false)
@@ -49,7 +48,6 @@ async function loadApps() {
 async function enter(user: Me) {
   setSession(user.csrf)
   me.value = user
-  games.value = (await api<Listing<GameSpec>>('/games')).items
   await loadApps()
 }
 
@@ -117,7 +115,7 @@ async function logout() {
         </div>
       </header>
       <div class="content">
-        <AppsPage v-if="page === 'apps'" :apps="apps" :games="games" :owner="me.owner" @changed="loadApps" />
+        <AppsPage v-if="page === 'apps'" :apps="apps" :owner="me.owner" @changed="loadApps" />
         <div v-else-if="!current" class="card"><el-empty description="暂无可用应用" /></div>
         <RoomsPage v-else-if="page === 'rooms'" :key="current.alias" :app="current" />
         <GiftsPage v-else-if="page === 'gifts'" :key="current.alias" :app="current" @changed="loadApps" />

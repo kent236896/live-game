@@ -85,7 +85,7 @@ func main() {
 		db, _ := store.MySQL()
 		repo := admin.NewMySQLRepo(db)
 		if !repo.Ready() {
-			log.Fatal("缺少后台表，请先运行 npm run db:update")
+			log.Fatal("缺少后台表或应用密钥字段，请先运行 npm run db:update")
 		}
 		catalog, err := admin.NewCatalog(service.Engines, admin.DefaultSpecs()...)
 		if err != nil {

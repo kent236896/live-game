@@ -505,4 +505,22 @@ func TestLoadConfig(t *testing.T) {
 	if _, err := LoadConfig(env(map[string]string{"DOUYIN_CREDENTIAL_MODE": "self", "DOUYIN_ENVIRONMENT": "prod", "DOUYIN_APP_IDS": "ttA"})); err == nil {
 		t.Fatal("自管模式缺少密钥来源应拒绝")
 	}
+	admin := map[string]string{"DOUYIN_CREDENTIAL_MODE": "self", "DOUYIN_ENVIRONMENT": "prod", "DOUYIN_APP_IDS": "ttA,ttB", "LG_APP_SOURCE": "admin"}
+	c, err = LoadConfig(env(admin))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetAppSecrets(map[string]string{"ttA": randomHex(), "ttB": randomHex()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewProvider(c, up, newRedis(t).client(t), Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetAppSecrets(map[string]string{"ttA": randomHex()}); err == nil {
+		t.Fatal("后台密钥缺少应用应拒绝")
+	}
+	admin["DOUYIN_SECRETS_FILE"] = file
+	if _, err := LoadConfig(env(admin)); err == nil {
+		t.Fatal("后台托管时混配密钥文件应拒绝")
+	}
 }
