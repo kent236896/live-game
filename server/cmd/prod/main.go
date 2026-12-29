@@ -84,10 +84,41 @@ func run() error {
 	if len(todo) > 0 {
 		return fmt.Errorf("数据库尚未迁移：%s", strings.Join(todo, ","))
 	}
+	fromAdmin := os.Getenv("LG_APP_SOURCE") == "admin"
+	if fromAdmin && *initArena {
+		return errors.New("请在运营后台创建应用并填写官方 AppID")
+	}
 	if os.Getenv("LG_ALLOW_PLATFORM") != "1" {
+		if fromAdmin && os.Getenv("LG_ALLOW_PLATFORM") == "0" {
+			return standby(ctx, "平台访问已关闭，配置完成后设置 LG_ALLOW_PLATFORM=1 并重建 game 容器")
+		}
 		return errors.New("未授权访问平台：确认配置后设置 LG_ALLOW_PLATFORM=1")
 	}
-	cred, err := credential.LoadConfig(nil)
+	db, _ := store.MySQL()
+	engines := p.Registry{"wuxing": wuxing.Step, "poll": p.Vote}
+	catalog, err := admin.NewCatalog(engines, admin.DefaultSpecs()...)
+	if err != nil {
+		return err
+	}
+	rt := admin.NewRuntime(admin.NewMySQLRepo(db), catalog)
+	list, err := rt.Apps(ctx)
+	if err != nil {
+		return errors.New("读取后台应用失败")
+	}
+	lookup := os.Getenv
+	if fromAdmin {
+		ids := enabledAppIDs(list)
+		if ids == "" {
+			return standby(ctx, "请在运营后台填写官方 AppID、启用应用并重启 game")
+		}
+		lookup = func(name string) string {
+			if name == "DOUYIN_APP_IDS" {
+				return ids
+			}
+			return os.Getenv(name)
+		}
+	}
+	cred, err := credential.LoadConfig(lookup)
 	if err != nil {
 		return err
 	}
@@ -110,22 +141,11 @@ func run() error {
 		return err
 	}
 
-	db, _ := store.MySQL()
-	engines := p.Registry{"wuxing": wuxing.Step, "poll": p.Vote}
-	catalog, err := admin.NewCatalog(engines, admin.DefaultSpecs()...)
-	if err != nil {
-		return err
-	}
 	if *initArena {
 		if len(cred.AppIDs) != 1 {
 			return errors.New("初始化需要一个官方应用 ID")
 		}
 		return admin.InitArena(ctx, admin.NewMySQLRepo(db), catalog, cred.AppIDs[0])
-	}
-	rt := admin.NewRuntime(admin.NewMySQLRepo(db), catalog)
-	list, err := rt.Apps(ctx)
-	if err != nil {
-		return errors.New("读取后台应用失败")
 	}
 	allowed := map[string]bool{}
 	for _, id := range cred.AppIDs {

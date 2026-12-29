@@ -31,7 +31,7 @@ Nginx 只读挂载整个目录。缺少证书或私钥不匹配时 HTTPS 入口�
 
 ## 2. 首次配置和启动
 
-以下命令均在仓库根目录执行。configure.py 只用于新安装，会交互读取官方 App ID、App Secret 和推送签名密钥，生成数据库密码，写入根目录 .env 及 /etc/live-game/keys。不要输出完整 Compose 配置。已有配置请保留。
+以下命令均在仓库根目录执行。configure.py 只用于新安装，仅生成数据库、Redis 密码和运行开关，创建 /etc/live-game/keys 目录。根目录 .env 无需 APP_ID。不要输出完整 Compose 配置。已有配置请保留。
 
 ~~~bash
 sudo python3 deploy/configure.py
@@ -44,23 +44,31 @@ sudo python3 deploy/create-admin.py
 sudo docker compose up -d --wait mysql redis
 sudo docker compose run --rm game -migrate status
 sudo docker compose run --rm game -migrate up
-sudoedit .env
+sudo docker compose up -d
+bash deploy/check-https.sh --admin
 ~~~
 
 create-admin.py 使用 admin 镜像生成 bcrypt 摘要，账号为 owner，密码 12 至 72 字节，保存在仓库外的 /etc/live-game/admin/users.json 中的只有摘要和账号信息。现有文件不会被覆盖。其他角色见[后台说明](ADMIN.md)。
 
-确认已获准访问平台后，将根目录 .env 的 LG_ALLOW_PLATFORM 改成 1。默认 0 时生产服务会拒绝初始化及启动。LG_CAPABILITIES 默认仅 comment，按实际权限修改。礼物履约默认关闭，先核对[履约说明](FULFILLMENT.md)和[上线清单](LAUNCH_CHECKLIST.md)。选队见[互动接入](INTEGRATION.md)，LG_TEAM_GROUPS 的 JSON 用单引号包裹。
+### 在后台绑定应用
 
-仅新库执行一次以下命令创建 arena。已有应用请跳过。
+用 owner 登录 https://games.kaiwu.host/admin/ ，新建应用，别名填 arena，选择五行擂台（wuxing），填写官方 AppID 并启用。已有应用直接编辑。密钥引用可留空，该字段仅用于环境变量引用，不能填写明文密钥。
+
+Compose 通过 LG_APP_SOURCE=admin 在 game 启动时读取所有已启用且有官方 AppID 的后台应用。旧 .env 的 APP_ID 已忽略。LG_ALLOW_PLATFORM=0 或没有绑定应用时，game 进入待命，/healthz 返回 200，/readyz 和业务请求返回 503，后台可用。
+
+下面的脚本按别名从 MySQL 读取官方 AppID，交互录入 AppSecret 和推送签名密钥，更新 /etc/live-game/keys 下的 app.json、push.json，保留其他应用。已有匹配密钥的应用跳过录入。每个启用并绑定的应用都要有两份密钥，缺少任何一份会导致 game 启动失败。可先停用尚未配置完成的应用。
 
 ~~~bash
-sudo docker compose run --rm game -init-arena
+sudo python3 deploy/app-secrets.py arena
+sudoedit .env
 ~~~
 
-日常启动和检查如下。数据库和后端就绪前短暂出现 502 时可稍后重试。
+确认已获准访问平台后，将根目录 .env 的 LG_ALLOW_PLATFORM 改成 1。LG_CAPABILITIES 默认仅 comment，按实际权限修改。礼物履约默认关闭，先核对[履约说明](FULFILLMENT.md)和[上线清单](LAUNCH_CHECKLIST.md)。选队见[互动接入](INTEGRATION.md)，LG_TEAM_GROUPS 的 JSON 用单引号包裹。
+
+首次启用或修改 .env 后重建 game。此后仅调整后台应用绑定、启停或更新密钥时，先结束活动对局，再执行 `sudo docker compose restart game`。日常启动全部服务使用 `sudo docker compose up -d`。
 
 ~~~bash
-sudo docker compose up -d
+sudo docker compose up -d --force-recreate game
 sudo docker compose ps
 sudo docker compose exec nginx nginx -t
 bash deploy/check-https.sh
@@ -90,7 +98,7 @@ npm.cmd run package:client -- --app arena --spout-addon client-prod/native/build
 
 在无活动对局时操作。先保存 .env、/etc/live-game、证书和旧版本号。旧版首次切换时，在拉取新代码前执行 `sudo docker compose stop caddy`，再执行 `sudo docker compose rm -f caddy` 释放端口，保留原证书卷。之后更新无需这两条命令。
 
-拉取后按第 1 节安装证书，保留原有数据库和平台配置。首次增加后台时在 admin 构建完成后执行一次 `sudo python3 deploy/create-admin.py`。已配置管理员时跳过。不要重复执行 configure.py 和 -init-arena。
+拉取后按第 1 节安装证书，保留原有数据库和平台配置。首次增加后台时在 admin 构建完成后执行一次 `sudo python3 deploy/create-admin.py`。已配置管理员时跳过。保留原有密钥文件，检查所有启用的应用是否配齐密钥。不要重新运行 configure.py。
 
 ~~~bash
 git pull --ff-only

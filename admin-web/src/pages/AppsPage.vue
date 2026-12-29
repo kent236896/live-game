@@ -74,7 +74,7 @@ async function showAudits(app: AdminApp) {
     </div>
     <el-table :data="apps" empty-text="暂无应用">
       <el-table-column prop="alias" label="应用别名" min-width="120" />
-      <el-table-column label="官方应用标识" min-width="160">
+      <el-table-column label="官方 AppID" min-width="160">
         <template #default="{ row }">
           <span v-if="row.official_app_id" class="mono">{{ row.official_app_id }}</span>
           <span v-else class="muted">未绑定</span>
@@ -88,7 +88,7 @@ async function showAudits(app: AdminApp) {
           <el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="密钥" width="100">
+      <el-table-column label="环境变量引用" width="130">
         <template #default="{ row }">
           <el-tag :type="secretType[row.secret_status as AdminApp['secret_status']]">
             {{ secretLabel[row.secret_status as AdminApp['secret_status']] }}
@@ -115,13 +115,16 @@ async function showAudits(app: AdminApp) {
       <el-form-item label="应用别名">
         <el-input v-model="form.alias" :disabled="!!editing" placeholder="小写字母、数字、_ 或 -" />
       </el-form-item>
-      <el-form-item label="官方应用标识">
-        <el-input v-model="form.official_app_id" :disabled="!owner" placeholder="可留空" />
+      <el-form-item label="官方 AppID">
+        <el-input v-model="form.official_app_id" :disabled="!owner" placeholder="填写抖音开放平台 AppID" />
       </el-form-item>
       <el-form-item label="玩法">
         <el-select v-model="form.game" :disabled="!!editing">
           <el-option v-for="g in games" :key="g.name" :label="g.label" :value="g.name" />
         </el-select>
+      </el-form-item>
+      <el-form-item label="生产部署">
+        <span>Compose 版在游戏服务启动时读取已启用且填写了官方 AppID 的应用。请在服务器配置签名密钥和 AppSecret，修改绑定后重启 game。</span>
       </el-form-item>
       <el-form-item label="启用">
         <el-switch v-model="form.enabled" />

@@ -4,7 +4,7 @@
 
 ## 先选启动方式
 
-**云主机部署**请按 [Nginx + Docker Compose 部署说明](SELF_HOST.md) 操作。证书放在 `deploy/certs/certificate.pem` 和 `deploy/certs/private.key`。管理后台 https://games.kaiwu.host/admin/ 与生产游戏服务共用 443。以下本机启动命令无需在云主机重复运行。
+**云主机部署**请按 [Nginx + Docker Compose 部署说明](SELF_HOST.md) 操作。证书放在 `deploy/certs/certificate.pem` 和 `deploy/certs/private.key`。管理后台 https://games.kaiwu.host/admin/ 与生产游戏服务共用 443。Compose 不要求 APP_ID。先启动后台，填写官方 AppID，按别名配置服务端密钥，再启用平台访问并重建 game。第 9 节的 DOUYIN_APP_IDS 仅针对独立进程部署。
 
 | 目的 | 从哪里开始 | 是否访问抖音 |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 ## 云主机部署
 
-按 [Compose 部署说明](SELF_HOST.md) 构建并创建 owner。Nginx 提供 `/admin/` 静态页面并转发 `/admin/api/`，为会话 Cookie 添加 Secure 标志。Compose 通过 `ADMIN_HTTPS_HOST=games.kaiwu.host` 启用容器监听并限制 Host 和 Origin，禁止直接发布 8788 端口。编辑 `/etc/live-game/admin/users.json` 后使用 `sudo docker compose restart admin` 重载，所有会话失效。以下命令用于本地开发。
+按 [Compose 部署说明](SELF_HOST.md) 构建并创建 owner。Nginx 提供 `/admin/` 静态页面并转发 `/admin/api/`，为会话 Cookie 添加 Secure 标志。Compose 通过 `ADMIN_HTTPS_HOST=games.kaiwu.host` 启用容器监听并限制 Host 和 Origin，禁止直接发布 8788 端口。编辑 `/etc/live-game/admin/users.json` 后使用 `sudo docker compose restart admin` 重载，所有会话失效。Compose 版由 owner 在应用管理中保存官方 AppID。服务端按应用别名运行 `sudo python3 deploy/app-secrets.py arena` 配置密钥。更改绑定后重启 game，详见部署说明。以下命令用于本地开发。
 
 ## 管理员
 

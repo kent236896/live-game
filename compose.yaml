@@ -64,7 +64,7 @@ services:
       LG_FULFILLMENT_REPORT: "${LG_FULFILLMENT_REPORT:-0}"
       DOUYIN_CREDENTIAL_MODE: self
       DOUYIN_ENVIRONMENT: prod
-      DOUYIN_APP_IDS: ${APP_ID:?set APP_ID}
+      LG_APP_SOURCE: admin
       DOUYIN_SECRETS_FILE: /run/keys/app.json
       DOUYIN_PUSH_SECRETS_FILE: /run/keys/push.json
     volumes:
